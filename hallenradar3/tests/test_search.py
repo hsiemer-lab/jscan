@@ -4,7 +4,7 @@ from app.search import alerts, engine
 
 
 def project(title, city, urls, relevance=80):
-    return {"title": title, "kind": "neubau", "city": city, "region": "", "client_org": "Stadt", "architect": "",
+    return {"title": title, "segment": "sport", "kind": "neubau", "city": city, "region": "", "client_org": "Stadt", "architect": "",
             "stage": "planung", "size": "", "budget": "", "timeline": "", "summary": "Neue Halle.",
             "relevance": relevance, "source_urls": urls}
 
@@ -18,7 +18,7 @@ def test_only_projects_backed_by_retrieved_pages_are_stored(app, owner, fake):
         project("Erfundene Halle", "Nirgendwo", ["https://erfunden.example/x"]),
     ]}]
     result = engine.run_slot(state.db, state.ai, "DE", "Bayern")
-    assert result == {"label": "Deutschland – Bayern · Projekte allgemein", "found": 1, "created": 1, "error": ""}
+    assert result == {"label": "Deutschland – Bayern · Sport", "found": 1, "created": 1, "error": ""}
     rows = owner.get("/api/projects").json()
     assert [r["title"] for r in rows] == ["Neubau Dreifeldhalle Gymnasium A"]
     detail = owner.get(f"/api/projects/{rows[0]['id']}").json()

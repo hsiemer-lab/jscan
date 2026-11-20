@@ -193,3 +193,25 @@ summary.court-item::-webkit-details-marker { display: none; }
 .basket .row { justify-content: space-between; border-bottom: 1px solid var(--line); padding: 6px 0; }
 @media (max-width: 900px) { .shop { grid-template-columns: 1fr; } .basket { position: static; } }
 details.card > summary { margin-bottom: 14px; }
+
+/* contacts and CRM */
+section.contacts { margin-bottom: 28px; }
+.card.contact { display: flex; flex-direction: column; gap: 6px; }
+.card.contact h3 { margin: 4px 0 0; }
+.card.contact .pill { align-self: flex-start; }
+.card.contact.recommended { border-color: var(--green-ink); box-shadow: 0 0 0 1px var(--green-ink) inset; }
+.card.contact .row { margin-top: auto; padding-top: 8px; }
+.row.actions { margin: 14px 0 22px; align-items: center; }
+.row.actions > label { flex: 0 1 220px; }
+.row.between { justify-content: space-between; align-items: center; }
+.row.between > label { flex: 0 0 200px; }
+.crm-item { display: flex; flex-direction: column; gap: 8px; }
+.crm-contact { overflow-wrap: anywhere; }
+@keyframes flash { from { box-shadow: 0 0 0 3px var(--accent); } to { box-shadow: none; } }
+.card.flash { animation: flash 2.5s ease-out; }
+
+/* Junckers segments */
+.pill.seg { border-color: transparent; }
+.pill.seg-sport { background: #e3ecf7; color: #1d4f8a; }
+.pill.seg-wohnungsbau { background: #f3e9dc; color: #7a4a14; }
+.pill.seg-gewerblich { background: #ece6f4; color: #5a3a86; }

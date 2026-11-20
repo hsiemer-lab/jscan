@@ -112,7 +112,7 @@ def localize(db: Database, lang: str, projects=(), dossier=None, notes=(), conta
     """Replace texts in place with cached translations. Returns the texts still missing and the
     translated dossier."""
     texts = [p[f] for p in projects for f in PROJECT_FIELDS if p.get(f)]
-    texts += [n["text"] for n in notes] + [c["role"] for c in contacts if c.get("role")]
+    texts += [n["text"] for n in notes] + [c[k] for c in contacts for k in ("role", "why") if c.get(k)]
     if dossier:
         texts += dossier_texts(dossier)
     texts = [t for t in texts if _worth(t)]
@@ -124,8 +124,9 @@ def localize(db: Database, lang: str, projects=(), dossier=None, notes=(), conta
     for n in notes:
         n["text"] = cache.get(n["text"], n["text"])
     for c in contacts:
-        if c.get("role") in cache:
-            c["role"] = cache[c["role"]]
+        for k in ("role", "why"):
+            if c.get(k) in cache:
+                c[k] = cache[c[k]]
     if dossier:
         dossier = _apply_dossier(dossier, cache)
     return sorted({t for t in texts if t not in cache}), dossier

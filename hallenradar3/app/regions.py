@@ -1,19 +1,52 @@
 """Countries, search regions and local-language search vocabulary."""
 
-# language -> vocabulary Claude should use when searching
+# language -> segment -> vocabulary Claude should use when searching
 VOCABULARY = {
-    "de": "Sporthalle, Turnhalle, Dreifeldhalle, Zweifeldhalle, Mehrzweckhalle, Schulsporthalle, "
-          "Hallenbodensanierung, Sportboden, Neubau, Sanierung, Ausschreibung, Vergabe, "
-          "Architektenwettbewerb, Gemeinderatsbeschluss, Stadtratsbeschluss, Haushalt, Bebauungsplan",
-    "es": "polideportivo, coliseo, gimnasio cubierto, cancha cubierta, centro deportivo, "
-          "piso deportivo de madera, duela, licitación, licitación pública, construcción, remodelación, "
-          "concurso de arquitectura, presupuesto municipal, obra pública",
-    "pt": "ginásio poliesportivo, quadra coberta, centro esportivo, piso esportivo de madeira, "
-          "licitação, pregão, concorrência, construção, reforma, edital, obra pública",
-    "en": "sports hall, indoor sports centre, gymnasium, multi-purpose hall, sports floor, tender, "
-          "construction, refurbishment, public works, ministry of sport",
-    "nl": "sporthal, gymzaal, sportvloer, aanbesteding, nieuwbouw, renovatie, openbare werken",
-    "fr": "gymnase, salle omnisports, parquet sportif, appel d'offres, construction, rénovation, marché public",
+    "de": {
+        "sport": "Sporthalle, Turnhalle, Dreifeldhalle, Zweifeldhalle, Mehrzweckhalle, Schulsporthalle, Arena, "
+                 "Hallenbodensanierung, Sportboden, Schwingboden, Tanzsaal, Neubau, Sanierung, Ausschreibung, Vergabe, "
+                 "Gemeinderatsbeschluss, Stadtratsbeschluss, Haushalt",
+        "wohnungsbau": "Wohnquartier, Mehrfamilienhaus, Eigentumswohnungen, Stadthäuser, Wohnhochhaus, Neubauprojekt, "
+                       "Projektentwickler, Bauträger, Wohnungsbaugesellschaft, Richtfest, Baubeginn, Vertriebsstart, "
+                       "Parkett, Dielenboden, Altbausanierung, Umnutzung, Bebauungsplan",
+        "gewerblich": "Hotel, Hotelneubau, Hotelumbau, Bürogebäude, Firmenzentrale, Showroom, Flagship-Store, Museum, "
+                      "Konzertsaal, Theater, Kulturzentrum, Bibliothek, Aula, Schulneubau, Hochschule, Kirche, Pflegeheim, "
+                      "Rathaus, Innenausbau, Parkettarbeiten, Bodenbelagsarbeiten",
+    },
+    "es": {
+        "sport": "polideportivo, coliseo, gimnasio cubierto, cancha cubierta, centro deportivo, arena, "
+                 "piso deportivo de madera, duela, licitación, licitación pública, construcción, remodelación, presupuesto municipal",
+        "wohnungsbau": "desarrollo residencial, departamentos de lujo, torre residencial, condominio, desarrolladora inmobiliaria, "
+                       "preventa, inicio de obra, piso de madera, duela",
+        "gewerblich": "hotel en construcción, remodelación de hotel, oficinas corporativas, museo, auditorio, sala de conciertos, "
+                      "teatro, biblioteca, universidad, centro cultural, piso de madera, licitación",
+    },
+    "pt": {
+        "sport": "ginásio poliesportivo, quadra coberta, centro esportivo, arena, piso esportivo de madeira, "
+                 "licitação, pregão, concorrência, construção, reforma, edital, obra pública",
+        "wohnungsbau": "lançamento imobiliário, alto padrão, edifício residencial, incorporadora, apartamentos, "
+                       "início das obras, piso de madeira, assoalho",
+        "gewerblich": "hotel em construção, retrofit, escritórios corporativos, museu, auditório, sala de concertos, teatro, "
+                      "biblioteca, universidade, centro cultural, piso de madeira, licitação",
+    },
+    "en": {
+        "sport": "sports hall, indoor sports centre, gymnasium, multi-purpose hall, arena, sports floor, tender, "
+                 "construction, refurbishment, public works, ministry of sport",
+        "wohnungsbau": "residential development, apartment building, condominiums, luxury apartments, developer, "
+                       "groundbreaking, hardwood floors",
+        "gewerblich": "hotel development, office headquarters, museum, concert hall, theatre, library, university building, "
+                      "cultural centre, fit-out, hardwood flooring, tender",
+    },
+    "nl": {
+        "sport": "sporthal, gymzaal, sportvloer, aanbesteding, nieuwbouw, renovatie, openbare werken",
+        "wohnungsbau": "woningbouwproject, appartementen, projectontwikkelaar, houten vloer",
+        "gewerblich": "hotel, kantoor, museum, concertzaal, bibliotheek, houten vloer, aanbesteding",
+    },
+    "fr": {
+        "sport": "gymnase, salle omnisports, salle de sport, parquet sportif, appel d'offres, construction, rénovation, marché public",
+        "wohnungsbau": "projet immobilier, immeuble résidentiel, appartements, promoteur immobilier, parquet massif",
+        "gewerblich": "hôtel, immeuble de bureaux, musée, salle de concert, théâtre, bibliothèque, aula, parquet, appel d'offres",
+    },
 }
 
 # code: (name, languages, regions)
@@ -84,5 +117,7 @@ def slots():
             yield code, region
 
 
-def vocabulary(code: str) -> str:
-    return "\n".join(f"- {lang}: {VOCABULARY[lang]}" for lang in COUNTRIES[code][1])
+def vocabulary(code: str, segment: str = "") -> str:
+    """Search terms in the country's languages for one segment (all segments when empty)."""
+    segments = [segment] if segment in ("sport", "wohnungsbau", "gewerblich") else ["sport", "wohnungsbau", "gewerblich"]
+    return "\n".join(f"- {lang} ({seg}): {VOCABULARY[lang][seg]}" for lang in COUNTRIES[code][1] for seg in segments)

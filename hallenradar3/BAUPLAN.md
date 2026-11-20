@@ -5,7 +5,7 @@ Neufassung von Grund auf. Alte Daten werden nicht übernommen. Der alte Code im
 
 ## Ziel
 
-1. **Projektsuche (alle Nutzer):** findet laufend neue Sporthallen-Projekte
+1. **Projektsuche (alle Nutzer):** findet laufend neue Projekte für Junckers-Holzböden (Sport, Wohnungsbau, Gewerblich)
    (Neubau, Sanierung, Wettbewerb, Ausschreibung) in
    - DACH: Deutschland, Österreich, Schweiz
    - Zentralamerika inkl. spanischsprachiger Karibik (Kuba, Dominikanische Republik, Puerto Rico)
@@ -104,10 +104,17 @@ Neufassung von Grund auf. Alte Daten werden nicht übernommen. Der alte Code im
    Löschen von Kunden und Courts nur durch den Inhaber, mit Eingabe des Namens.
 8. Portale und Suchplan ✔: TED (DE/AT/CH), simap.ch, PNCP (Brasilien, täglich alle Concorrências
    plus Stichwortsuche) und SECOP II (Kolumbien) werden jede Nacht abgefragt, vorgefiltert und von
-   Claude bewertet. Die Websuche läuft am Wochenende über alle Regionen aus drei Blickwinkeln:
-   Projekte allgemein, kommunale Quellen (Ratsinformationssysteme, Amtsblätter, Haushalte,
-   Förderungen) sowie Architekten und Wettbewerbe (Kammern, Wettbewerbsplattformen, Büros aus
-   bekannten Projekten). Ein Quellenverzeichnis je Land steht unter „Quellen“. Montags geht an
+   Claude bewertet. Die Websuche läuft am Wochenende über alle Regionen aus mehreren Blickwinkeln
+   (seit Phase 10: je Junckers-Bereich plus Architekten und Wettbewerbe). Ein Quellenverzeichnis je Land steht unter „Quellen“. Montags geht an
    jede Person mit Radar-Zugang eine Mail mit den neuen Projekten ihrer Regionen.
-9. Möglich: weitere Portale mit offener Schnittstelle (z. B. Mercado Público Chile mit Ticket,
+9. CRM und Ansprechpartner ✔: Jedes Projekt bekommt einen Kontaktvorschlag (Kontaktsuche mit
+   Quellenbeleg, nachts und beim Öffnen). Alle im Team schreiben ohne Assistent eine individuelle
+   Erstkontakt-Mail (Claude, geöffnet in Outlook); das Projekt landet dann in ihrem CRM. „Mein CRM“
+   zeigt die eigenen Projekte nach Stand mit Ansprechpartner. „Uninteressant“ löscht ein Projekt für
+   alle und sperrt es für künftige Suchen (der Inhaber kann es unter Quellen wieder zulassen). Der
+   Inhaber gibt und entzieht Rechte per Haken, sperrt oder löscht Konten.
+10. Junckers-Bereiche ✔: Suche, Portale, Alerts und Assistent arbeiten nach einer gemeinsamen
+   Abgrenzung (junckers.de/.com): Sport, Wohnungsbau und Gewerblich. Jedes Projekt trägt seinen
+   Bereich (Filter im Radar, korrigierbar); die Wochenendsuche hat je Bereich einen Blickwinkel.
+11. Möglich: weitere Portale mit offener Schnittstelle (z. B. Mercado Público Chile mit Ticket,
    ComprasMX), sobald sich zeigt, wo die Websuche Lücken lässt.

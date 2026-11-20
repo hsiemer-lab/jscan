@@ -6,7 +6,7 @@ import unicodedata
 from ..ai import normalize_url
 from ..db import Database, now
 
-FIELDS = ("kind", "region", "city", "client_org", "architect", "stage", "size", "budget", "timeline", "summary")
+FIELDS = ("segment", "kind", "region", "city", "client_org", "architect", "stage", "size", "budget", "timeline", "summary")
 STOPWORDS = {"neubau", "sanierung", "der", "die", "das", "des", "und", "fur", "von", "in", "am", "an",
              "de", "del", "la", "el", "los", "las", "do", "da", "dos", "e", "y", "para", "construccion",
              "construcao", "reforma", "nuevo", "nova", "novo"}
@@ -38,11 +38,38 @@ def find_duplicate(conn, country: str, fields: dict, urls: list[str]):
     return None
 
 
-def upsert(db: Database, country: str, fields: dict, urls: list[str], via: str) -> tuple[int, bool]:
-    """Insert or merge a project; returns (project_id, created)."""
+def is_blocked(conn, country: str, fields: dict, urls: list[str]) -> bool:
+    """True for projects someone marked as uninteresting (same source URL or same project)."""
+    keys = [normalize_url(u) for u in urls if normalize_url(u)]
+    if keys and conn.execute("SELECT 1 FROM blocked_urls WHERE url IN (%s)" % ",".join("?" * len(keys)), keys).fetchone():
+        return True
+    rows = conn.execute("SELECT title, city FROM blocked_projects WHERE country=?", (country,)).fetchall()
+    return any(similar(fields, dict(r)) for r in rows)
+
+
+def block(db: Database, project_id: int, user_id: int | None, reason: str = "") -> dict:
+    """Delete a project for everyone and keep it from coming back."""
+    with db.tx() as conn:
+        project = conn.execute("SELECT id, country, title, city FROM projects WHERE id=?", (project_id,)).fetchone()
+        if not project:
+            raise ValueError("Projekt nicht gefunden.")
+        block_id = conn.execute(
+            "INSERT INTO blocked_projects (country, title, city, reason, user_id, created) VALUES (?,?,?,?,?,?)",
+            (project["country"], project["title"], project["city"], reason.strip()[:500], user_id, now())).lastrowid
+        for row in conn.execute("SELECT url FROM sources WHERE project_id=?", (project_id,)).fetchall():
+            if normalize_url(row["url"]):
+                conn.execute("INSERT OR IGNORE INTO blocked_urls (url, block_id) VALUES (?,?)", (normalize_url(row["url"]), block_id))
+        conn.execute("DELETE FROM projects WHERE id=?", (project_id,))
+    return dict(project)
+
+
+def upsert(db: Database, country: str, fields: dict, urls: list[str], via: str) -> tuple[int | None, bool]:
+    """Insert or merge a project; returns (project_id, created). project_id is None for a blocked project."""
     ts = now()
     with db.tx() as conn:
         existing = find_duplicate(conn, country, fields, urls)
+        if not existing and is_blocked(conn, country, fields, urls):
+            return None, False
         if existing:
             project_id = existing["id"]
             updates = {k: fields[k] for k in FIELDS if fields.get(k) and (not existing[k] or k in ("stage", "summary", "timeline"))

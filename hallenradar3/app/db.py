@@ -149,6 +149,20 @@ CREATE TABLE IF NOT EXISTS contacts (
     phone TEXT NOT NULL DEFAULT '',
     source_url TEXT NOT NULL DEFAULT ''
 );
+-- Projects someone marked as uninteresting: deleted, and never stored again by any search.
+CREATE TABLE IF NOT EXISTS blocked_projects (
+    id INTEGER PRIMARY KEY,
+    country TEXT NOT NULL,
+    title TEXT NOT NULL,
+    city TEXT NOT NULL DEFAULT '',
+    reason TEXT NOT NULL DEFAULT '',
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS blocked_urls (
+    url TEXT PRIMARY KEY,                -- normalized source URL
+    block_id INTEGER NOT NULL REFERENCES blocked_projects(id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS drafts (
     id INTEGER PRIMARY KEY,
     project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -313,13 +327,20 @@ class Database:
             "users": [("approved", "INTEGER NOT NULL DEFAULT 1"), ("regions", "TEXT NOT NULL DEFAULT ''"),
                       ("assistant", "INTEGER NOT NULL DEFAULT 0"), ("language", "TEXT NOT NULL DEFAULT 'de'"), ("court_buddy", "INTEGER NOT NULL DEFAULT 0"), ("phone", "TEXT NOT NULL DEFAULT ''"),
                       ("weekly_mail", "INTEGER NOT NULL DEFAULT 1")],
-            "projects": [("assigned_to", "INTEGER REFERENCES users(id) ON DELETE SET NULL")],
+            # assigned_to: the person who has the project in their CRM (one per project, so nobody contacts twice)
+            "projects": [("assigned_to", "INTEGER REFERENCES users(id) ON DELETE SET NULL"),
+                         ("contacts_checked", "INTEGER NOT NULL DEFAULT 0"),  # last contact search
+                         ("segment", "TEXT NOT NULL DEFAULT ''")],  # sport, wohnungsbau or gewerblich
+            "contacts": [("why", "TEXT NOT NULL DEFAULT ''"), ("is_primary", "INTEGER NOT NULL DEFAULT 0")],
+            "drafts": [("user_id", "INTEGER REFERENCES users(id) ON DELETE SET NULL")],  # who the draft was written for
         }
         for table, columns in migrations.items():
             existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
             for name, ddl in columns:
                 if name not in existing:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
+                    if (table, name) == ("projects", "segment"):  # until now JSCAN only searched sports halls
+                        conn.execute("UPDATE projects SET segment='sport'")
 
     def connect(self) -> sqlite3.Connection:
         conn = getattr(self._local, "conn", None)

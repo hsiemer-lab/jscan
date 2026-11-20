@@ -2,8 +2,11 @@
 from contextlib import asynccontextmanager
 from datetime import date
 import json
+import hmac
 import logging
 from pathlib import Path
+import secrets
+import sys
 import threading
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
@@ -20,6 +23,7 @@ from .regions import COUNTRIES, GROUPS, REGIONS, countries_for, parse_regions
 from . import court, notify, translate
 from .scheduler import Scheduler
 from .search import alerts, engine, portals
+from .search.scope import SEGMENTS
 from .search.sources import DIRECTORY, GENERAL, MODES
 from . import digest
 
@@ -40,6 +44,26 @@ class State:
         self.jobs: dict[str, str] = {}
         self.jobs_lock = threading.Lock()
         self.translate_failed: dict[str, int] = {}
+        self.contact_failed: dict[int, int] = {}
+        self.setup_failures = 0
+        self.setup_code = self._setup_code()
+
+    def _setup_code(self) -> str | None:
+        """One-time code for creating the owner account, so a stranger cannot claim a fresh server first.
+
+        Stored in data/.setup-code and printed to the server log; removed once the owner exists."""
+        path = self.settings.data_dir / ".setup-code"
+        if self.db.one("SELECT 1 AS x FROM users WHERE role='inhaber'"):
+            path.unlink(missing_ok=True)
+            return None
+        if path.exists():
+            code = path.read_text().strip()
+        else:
+            code = "-".join(secrets.token_hex(2).upper() for _ in range(3))
+            path.write_text(code + "\n")
+            path.chmod(0o600)
+        print(f"JSCAN Einrichtungscode für das Inhaberkonto: {code}", file=sys.stderr, flush=True)
+        return code
 
     def background(self, key: str, fn, *args):
         with self.jobs_lock:
@@ -144,6 +168,44 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         """The owner works every project; a colleague with assistant only the ones assigned to them."""
         return user["role"] == "inhaber" or (has_assistant(user) and project["assigned_to"] == user["id"])
 
+    def in_crm(user, project) -> bool:
+        return project["assigned_to"] == user["id"]
+
+    def can_edit(user, project) -> bool:
+        """Status, mails and contacts: whoever has the project in their CRM, the owner, or the assistant user."""
+        return user["role"] == "inhaber" or in_crm(user, project) or can_work(user, project)
+
+    def busy_elsewhere(user, project) -> str:
+        """Name of the colleague who has the project in their CRM, if it is someone else (owner may override)."""
+        if not project["assigned_to"] or in_crm(user, project) or user["role"] == "inhaber":
+            return ""
+        row = db.one("SELECT name FROM users WHERE id=?", (project["assigned_to"],))
+        return row["name"] if row else ""
+
+    def take_into_crm(user, project_id: int):
+        with db.tx() as conn:
+            taken = conn.execute("UPDATE projects SET assigned_to=?, updated=? WHERE id=? AND (assigned_to IS NULL OR assigned_to=? OR ?)",
+                                 (user["id"], now(), project_id, user["id"], user["role"] == "inhaber")).rowcount
+            if not taken:
+                raise HTTPException(409, "Dieses Projekt bearbeitet bereits jemand anderes.")
+            conn.execute("INSERT INTO notes (project_id, user_id, text, created) VALUES (?,?,?,?)",
+                         (project_id, user["id"], f"{user['name']}: ins CRM aufgenommen.", now()))
+
+    def start_contact_search(project_id: int, lang: str = "de") -> bool:
+        if not state.ai.configured() or now() - state.contact_failed.get(project_id, 0) < 900:
+            return False
+        def work():
+            try:
+                pipeline.find_contacts(db, state.ai, project_id)
+            except AIError:
+                state.contact_failed[project_id] = now()
+                raise
+        try:
+            state.background(f"kontakte-{project_id}", work)
+        except HTTPException:
+            pass  # already running
+        return True
+
     def workable_project(project_id: int, user) -> dict:
         project = visible_project(project_id, user)
         if not can_work(user, project):
@@ -196,6 +258,7 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         email: str
         name: str
         password: str
+        code: str = ""
 
     class Accept(BaseModel):
         token: str
@@ -220,7 +283,15 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
     def setup(body: Setup, request: Request, response: Response):
         if db.one("SELECT 1 AS x FROM users WHERE role='inhaber'"):
             raise HTTPException(409, "Die Einrichtung ist bereits abgeschlossen.")
+        if state.setup_failures >= 20:
+            raise HTTPException(429, "Zu viele Versuche. Bitte den Server neu starten.")
+        given = "".join(body.code.split()).upper().replace("-", "")
+        if not state.setup_code or not hmac.compare_digest(given, state.setup_code.replace("-", "")):
+            state.setup_failures += 1
+            raise HTTPException(403, "Der Einrichtungscode stimmt nicht. Er steht im Server-Log.")
         auth.create_user(db, body.email, body.name, "inhaber", body.password)
+        (settings.data_dir / ".setup-code").unlink(missing_ok=True)
+        state.setup_code = None
         set_cookie(response, auth.login(db, body.email, body.password, request.client.host if request.client else ""))
         return {"ok": True}
 
@@ -294,15 +365,17 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
     def regions(user=Depends(radar_user)):
         mine = user_countries(user)
         groups = {name: codes for name, codes in REGIONS.values() if set(codes) & set(mine)}
-        return {"countries": {c: v[0] for c, v in COUNTRIES.items() if c in mine}, "groups": groups, "statuses": STATUSES}
+        return {"countries": {c: v[0] for c, v in COUNTRIES.items() if c in mine}, "groups": groups, "statuses": STATUSES,
+                "segments": SEGMENTS}
 
     @app.get("/api/projects")
     def projects(q: str = "", country: str = "", group: str = "", status: str = "", min_relevance: int = 0,
-                 original: bool = False, user=Depends(radar_user)):
+                 segment: str = "", original: bool = False, user=Depends(radar_user)):
         mine = user_countries(user)
-        sql = ("SELECT p.id, p.title, p.kind, p.country, p.region, p.city, p.stage, p.relevance, p.status, "
+        sql = ("SELECT p.id, p.title, p.segment, p.kind, p.country, p.region, p.city, p.stage, p.relevance, p.status, "
                "p.followup_at, p.first_seen, p.last_seen, p.assigned_to, COALESCE(a.name, '') AS assignee, "
-               "(SELECT COUNT(*) FROM sources s WHERE s.project_id=p.id) AS sources "
+               "(SELECT COUNT(*) FROM sources s WHERE s.project_id=p.id) AS sources, "
+               "(SELECT COUNT(*) FROM contacts c WHERE c.project_id=p.id) AS contacts "
                "FROM projects p LEFT JOIN users a ON a.id=p.assigned_to WHERE p.relevance>=? "
                "AND p.country IN (%s)" % ",".join("?" * len(mine)))
         params: list = [min_relevance, *mine]
@@ -312,6 +385,9 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         elif group in GROUPS:
             sql += " AND p.country IN (%s)" % ",".join("?" * len(GROUPS[group]))
             params += GROUPS[group]
+        if segment in SEGMENTS:
+            sql += " AND p.segment=?"
+            params.append(segment)
         if status:
             sql += " AND p.status=?"
             params.append(status)
@@ -338,22 +414,30 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         assignee = db.one("SELECT name FROM users WHERE id=?", (data["assigned_to"],)) if data["assigned_to"] else None
         data["assignee"] = assignee["name"] if assignee else ""
         data["can_work"] = can_work(user, data)
-        data["can_claim"] = has_assistant(user) and not data["assigned_to"] and user["role"] != "inhaber"
+        data["in_crm"] = in_crm(user, data)
+        data["can_claim"] = not data["assigned_to"]
+        data["can_edit"] = can_edit(user, data)
+        data["busy_with"] = busy_elsewhere(user, data)
+        data["contacts"] = db.all("SELECT * FROM contacts WHERE project_id=? ORDER BY is_primary DESC, id", (project_id,))
+        key = f"kontakte-{project_id}"
+        if settings.auto_contacts and not data["contacts"] and not data["contacts_checked"] and state.jobs.get(key) != "läuft":
+            start_contact_search(project_id)  # every project gets a contact suggestion
+        data["contacts_job"] = state.jobs.get(key, "")
         data["sources"] = db.all("SELECT url, title, via, seen FROM sources WHERE project_id=? ORDER BY seen DESC", (project_id,))
         data["notes"] = db.all("SELECT n.id, n.text, n.created, COALESCE(u.name, 'Assistent') AS author FROM notes n "
                                "LEFT JOIN users u ON u.id=n.user_id WHERE n.project_id=? ORDER BY n.created DESC", (project_id,))
         if data["can_work"]:
             dossier = db.one("SELECT data, updated FROM dossiers WHERE project_id=?", (project_id,))
             data["dossier"] = {**json.loads(dossier["data"]), "updated": dossier["updated"]} if dossier else None
-            data["contacts"] = db.all("SELECT * FROM contacts WHERE project_id=?", (project_id,))
             data["drafts"] = db.all("SELECT * FROM drafts WHERE project_id=? ORDER BY created DESC", (project_id,))
             data["job"] = state.jobs.get(f"projekt-{project_id}", "")
         else:
             data.pop("handoff_note", None)
+            data["drafts"] = db.all("SELECT * FROM drafts WHERE project_id=? AND user_id=? ORDER BY created DESC", (project_id, user["id"]))
         if not original:
             lang = user.get("language") or "de"
             missing, dossier = translate.localize(db, lang, projects=[data], dossier=data.get("dossier"),
-                                                  notes=data["notes"], contacts=data.get("contacts", []))
+                                                  notes=data["notes"], contacts=data["contacts"])
             if data.get("dossier"):
                 data["dossier"] = dossier
             data["translating"] = start_translation(lang, missing)
@@ -362,6 +446,7 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
     class NewProject(BaseModel):
         title: str
         country: str
+        segment: str = "sport"
         city: str = ""
         url: str = ""
         summary: str = ""
@@ -369,12 +454,28 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
     @app.post("/api/projects")
     def add_project(body: NewProject, user=Depends(radar_user)):
         from .search.merge import upsert
-        if body.country not in user_countries(user) or not body.title.strip():
-            raise HTTPException(400, "Titel und Land sind Pflicht.")
+        if body.country not in user_countries(user) or not body.title.strip() or body.segment not in SEGMENTS:
+            raise HTTPException(400, "Titel, Bereich und Land sind Pflicht.")
         urls = [body.url.strip()] if body.url.strip().startswith(("https://", "http://")) else []
         project_id, created = upsert(db, body.country, {"title": body.title, "city": body.city, "summary": body.summary,
-                                                        "relevance": 50}, urls, "manuell")
+                                                        "segment": body.segment, "relevance": 50}, urls, "manuell")
+        if project_id is None:
+            raise HTTPException(409, "Dieses Projekt wurde als uninteressant entfernt. Der Inhaber kann es unter Quellen wieder zulassen.")
         return {"id": project_id, "created": created}
+
+    class SegmentChange(BaseModel):
+        segment: str
+
+    @app.post("/api/projects/{project_id}/segment")
+    def change_segment(project_id: int, body: SegmentChange, user=Depends(radar_user)):
+        project = visible_project(project_id, user)
+        if body.segment not in SEGMENTS:
+            raise HTTPException(400, "Unbekannter Bereich.")
+        if busy_elsewhere(user, project):
+            raise HTTPException(403, "Das Projekt liegt im CRM einer anderen Person.")
+        with db.tx() as conn:
+            conn.execute("UPDATE projects SET segment=?, updated=? WHERE id=?", (body.segment, now(), project_id))
+        return {"ok": True}
 
     class Note(BaseModel):
         text: str
@@ -389,25 +490,129 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
                          (project_id, user["id"], body.text.strip()[:5000], now()))
         return {"ok": True}
 
-    # --- assistant workflow (owner, and colleagues the owner gave an assistant) ---
+    # --- CRM: one person per project, so nobody contacts the same people twice ---
     @app.post("/api/projects/{project_id}/claim")
-    def claim(project_id: int, user=Depends(assistant_user)):
-        project = visible_project(project_id, user)
-        with db.tx() as conn:
-            taken = conn.execute("UPDATE projects SET assigned_to=?, updated=? WHERE id=? AND (assigned_to IS NULL OR ?)",
-                                 (user["id"], now(), project_id, user["role"] == "inhaber")).rowcount
-            if not taken:
-                raise HTTPException(409, "Dieses Projekt bearbeitet bereits jemand anderes.")
-            conn.execute("INSERT INTO notes (project_id, user_id, text, created) VALUES (?,?,?,?)",
-                         (project_id, user["id"], f"{user['name']} bearbeitet das Projekt.", now()))
+    def claim(project_id: int, user=Depends(radar_user)):
+        visible_project(project_id, user)
+        take_into_crm(user, project_id)
         return {"ok": True}
 
     @app.post("/api/projects/{project_id}/release")
-    def release(project_id: int, user=Depends(assistant_user)):
-        workable_project(project_id, user)
+    def release(project_id: int, user=Depends(radar_user)):
+        project = visible_project(project_id, user)
+        if not (in_crm(user, project) or user["role"] == "inhaber"):
+            raise HTTPException(403, "Das Projekt liegt nicht in deinem CRM.")
         with db.tx() as conn:
             conn.execute("UPDATE projects SET assigned_to=NULL, updated=? WHERE id=?", (now(), project_id))
+            conn.execute("INSERT INTO notes (project_id, user_id, text, created) VALUES (?,?,?,?)",
+                         (project_id, user["id"], f"{user['name']}: aus dem CRM genommen, wieder frei im Radar.", now()))
         return {"ok": True}
+
+    @app.get("/api/crm")
+    def crm(user=Depends(radar_user)):
+        rows = db.all(
+            "SELECT p.id, p.title, p.segment, p.country, p.city, p.stage, p.status, p.relevance, p.followup_at, p.updated, "
+            "c.name AS contact_name, c.role AS contact_role, c.organisation AS contact_org, c.email AS contact_email, "
+            "(SELECT COUNT(*) FROM drafts d WHERE d.project_id=p.id AND d.status='entwurf') AS open_drafts, "
+            "(SELECT MAX(d.sent) FROM drafts d WHERE d.project_id=p.id AND d.status='gesendet') AS last_sent "
+            "FROM projects p LEFT JOIN contacts c ON c.id=(SELECT id FROM contacts WHERE project_id=p.id ORDER BY is_primary DESC, id LIMIT 1) "
+            "WHERE p.assigned_to=? ORDER BY COALESCE(p.followup_at, '9999'), p.updated DESC", (user["id"],))
+        pending = localize_titles(user, rows)
+        lang = user.get("language") or "de"
+        cache = translate.lookup(db, [r["contact_role"] for r in rows if translate._worth(r["contact_role"])], lang)
+        for r in rows:
+            r["contact_role"] = cache.get(r["contact_role"], r["contact_role"])
+        return {"projects": rows, "translating": pending}
+
+    class Removal(BaseModel):
+        reason: str = ""
+
+    @app.post("/api/projects/{project_id}/uninteressant")
+    def uninteresting(project_id: int, body: Removal | None = None, user=Depends(radar_user)):
+        project = visible_project(project_id, user)
+        other = busy_elsewhere(user, project)
+        if other:
+            raise HTTPException(409, f"{other} arbeitet an diesem Projekt. Bitte dort abstimmen.")
+        from .search.merge import block
+        block(db, project_id, user["id"], body.reason if body else "")
+        return {"ok": True}
+
+    @app.get("/api/blocked")
+    def blocked(_=Depends(owner)):
+        return db.all("SELECT b.id, b.country, b.title, b.city, b.reason, b.created, COALESCE(u.name, '') AS by_name "
+                      "FROM blocked_projects b LEFT JOIN users u ON u.id=b.user_id ORDER BY b.created DESC LIMIT 300")
+
+    @app.delete("/api/blocked/{block_id}")
+    def unblock(block_id: int, _=Depends(owner)):
+        with db.tx() as conn:
+            conn.execute("DELETE FROM blocked_projects WHERE id=?", (block_id,))
+        return {"ok": True}
+
+    # --- contacts: the key of the app is reaching the right person ---------
+    @app.post("/api/projects/{project_id}/contacts/search")
+    def search_contacts(project_id: int, user=Depends(radar_user)):
+        visible_project(project_id, user)
+        if not state.ai.configured():
+            raise HTTPException(400, "Bitte zuerst den Anthropic-API-Schlüssel hinterlegen.")
+        state.contact_failed.pop(project_id, None)
+        state.background(f"kontakte-{project_id}", pipeline.find_contacts, db, state.ai, project_id)
+        return {"started": True}
+
+    class NewContact(BaseModel):
+        name: str = ""
+        role: str = ""
+        organisation: str = ""
+        email: str = ""
+        phone: str = ""
+
+    @app.post("/api/projects/{project_id}/contacts")
+    def add_contact(project_id: int, body: NewContact, user=Depends(radar_user)):
+        visible_project(project_id, user)
+        values = {k: v.strip()[:300] for k, v in body.model_dump().items()}
+        if not (values["name"] or values["role"] or values["organisation"]):
+            raise HTTPException(400, "Bitte mindestens Name, Funktion oder Organisation angeben.")
+        if values["email"] and "@" not in values["email"]:
+            raise HTTPException(400, "Die E-Mail-Adresse ist ungültig.")
+        with db.tx() as conn:
+            first = not conn.execute("SELECT 1 FROM contacts WHERE project_id=?", (project_id,)).fetchone()
+            cid = conn.execute(
+                "INSERT INTO contacts (project_id, name, role, organisation, email, phone, why, is_primary) VALUES (?,?,?,?,?,?,?,?)",
+                (project_id, *values.values(), f"Eingetragen von {user['name']}", int(first))).lastrowid
+        return {"id": cid}
+
+    @app.post("/api/projects/{project_id}/contacts/{contact_id}/primary")
+    def primary_contact(project_id: int, contact_id: int, user=Depends(radar_user)):
+        project = visible_project(project_id, user)
+        if not can_edit(user, project) and project["assigned_to"]:
+            raise HTTPException(403, "Nur wer das Projekt im CRM hat, legt den Erstkontakt fest.")
+        with db.tx() as conn:
+            if not conn.execute("SELECT 1 FROM contacts WHERE id=? AND project_id=?", (contact_id, project_id)).fetchone():
+                raise HTTPException(404, "Ansprechpartner nicht gefunden.")
+            conn.execute("UPDATE contacts SET is_primary=(id=?) WHERE project_id=?", (contact_id, project_id))
+        return {"ok": True}
+
+    @app.delete("/api/projects/{project_id}/contacts/{contact_id}")
+    def delete_contact(project_id: int, contact_id: int, user=Depends(radar_user)):
+        project = visible_project(project_id, user)
+        if busy_elsewhere(user, project):
+            raise HTTPException(403, "Das Projekt liegt im CRM einer anderen Person.")
+        with db.tx() as conn:
+            conn.execute("DELETE FROM contacts WHERE id=? AND project_id=?", (contact_id, project_id))
+        return {"ok": True}
+
+    @app.post("/api/projects/{project_id}/contacts/{contact_id}/mail")
+    def first_mail(project_id: int, contact_id: int, user=Depends(radar_user)):
+        """An individual first e-mail to this contact; the project goes into the writer's CRM."""
+        project = visible_project(project_id, user)
+        other = busy_elsewhere(user, project)
+        if other:
+            raise HTTPException(409, f"{other} hat das Projekt im CRM und kümmert sich um den Kontakt.")
+        if not state.ai.configured():
+            raise HTTPException(400, "Bitte zuerst den Anthropic-API-Schlüssel hinterlegen.")
+        if not project["assigned_to"]:
+            take_into_crm(user, project_id)
+        draft_id = pipeline.write_first_contact(db, state.ai, project_id, contact_id, user)
+        return db.one("SELECT * FROM drafts WHERE id=?", (draft_id,))
 
     class Assign(BaseModel):
         user_id: int | None = None
@@ -416,9 +621,10 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
     def assign(project_id: int, body: Assign, _=Depends(owner)):
         project = project_or_404(project_id)
         if body.user_id is not None:
-            target = db.one("SELECT * FROM users WHERE id=? AND active=1 AND approved=1", (body.user_id,))
-            if not target or not has_assistant(target) or project["country"] not in user_countries(target):
-                raise HTTPException(400, "Diese Person hat keinen Assistenten oder arbeitet nicht in dieser Region.")
+            target = db.one("SELECT * FROM users WHERE id=? AND active=1 AND approved=1 AND role IN ('inhaber','kollege')",
+                            (body.user_id,))
+            if not target or project["country"] not in user_countries(target):
+                raise HTTPException(400, "Diese Person arbeitet nicht in dieser Region.")
         with db.tx() as conn:
             conn.execute("UPDATE projects SET assigned_to=?, updated=? WHERE id=?", (body.user_id, now(), project_id))
         return {"ok": True}
@@ -428,8 +634,9 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         status: str
 
     @app.post("/api/projects/{project_id}/status")
-    def change_status(project_id: int, body: StatusChange, user=Depends(assistant_user)):
-        workable_project(project_id, user)
+    def change_status(project_id: int, body: StatusChange, user=Depends(radar_user)):
+        if not can_edit(user, visible_project(project_id, user)):
+            raise HTTPException(403, "Nimm das Projekt zuerst in dein CRM.")
         if body.status not in STATUSES:
             raise HTTPException(400, "Unbekannter Status.")
         with db.tx() as conn:
@@ -513,11 +720,13 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         draft = db.one("SELECT * FROM drafts WHERE id=?", (draft_id,))
         if not draft:
             raise HTTPException(404, "Entwurf nicht gefunden.")
-        workable_project(draft["project_id"], user)
+        project = visible_project(draft["project_id"], user)
+        if not (can_work(user, project) or draft["user_id"] == user["id"]):
+            raise HTTPException(403, "Dieser Entwurf gehört jemand anderem.")
         return draft
 
     @app.patch("/api/drafts/{draft_id}")
-    def edit_draft(draft_id: int, body: DraftEdit, user=Depends(assistant_user)):
+    def edit_draft(draft_id: int, body: DraftEdit, user=Depends(radar_user)):
         draft = draft_or_404(draft_id, user)
         if draft["status"] != "entwurf":
             raise HTTPException(400, "Nur offene Entwürfe können bearbeitet werden.")
@@ -540,7 +749,7 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
 
     # E-mails are opened in the user's own mail app (Outlook) from the browser; the server never sends them.
     @app.post("/api/drafts/{draft_id}/{action}")
-    def close_draft(draft_id: int, action: str, user=Depends(assistant_user)):
+    def close_draft(draft_id: int, action: str, user=Depends(radar_user)):
         draft = draft_or_404(draft_id, user)
         if draft["status"] != "entwurf":
             raise HTTPException(400, "Der Entwurf ist bereits abgeschlossen.")
@@ -727,17 +936,26 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         auth.reject(db, user_id)
         return {"ok": True}
 
+    class Confirm(BaseModel):
+        name: str
+
+    @app.delete("/api/users/{user_id}")
+    def delete_user(user_id: int, body: Confirm, _=Depends(owner)):
+        """Remove a colleague for good; their CRM projects go back to the radar."""
+        auth.delete_user(db, user_id, body.name)
+        return {"ok": True}
+
     @app.post("/api/users/{user_id}/active")
     def activate(user_id: int, body: Active, _=Depends(owner)):
         auth.set_active(db, user_id, body.active)
         return {"ok": True}
 
     @app.get("/api/profile")
-    def profile(user=Depends(assistant_user)):
+    def profile(user=Depends(radar_user)):
         return pipeline.get_profile(db, user["id"])
 
     @app.put("/api/profile")
-    def save_profile(body: dict, user=Depends(assistant_user)):
+    def save_profile(body: dict, user=Depends(radar_user)):
         pipeline.save_profile(db, user["id"], body)
         return {"ok": True}
 

@@ -1,6 +1,7 @@
 # JSCAN (Hallenradar 3)
 
-Projektsuche für Sporthallen in DACH, Zentralamerika/Karibik und Südamerika, Google Alerts,
+Projektsuche für Junckers-Holzböden in DACH, Zentralamerika/Karibik und Südamerika – jedes Projekt
+gekennzeichnet als **Sport**, **Wohnungsbau** oder **Gewerblich** (Abgrenzung in `app/search/scope.py`) –, Google Alerts,
 persönlicher KI-Assistent (Claude) für Prüfung, Strategie, Entwürfe und Nachfassen.
 Aufbau und Ziele: [BAUPLAN.md](BAUPLAN.md).
 
@@ -23,6 +24,8 @@ Tests: `.venv/bin/python -m pytest tests`
 
 ## Auf dem VPS (sposearch.de)
 
+Schritt für Schritt, inklusive Ablösung des alten Systems: [UMSTELLUNG.md](UMSTELLUNG.md).
+
 1. DNS: A-Eintrag von `sposearch.de` auf die IPv4 des VPS; Ports 80 und 443 freigeben.
 2. Ordner `hallenradar3` auf den Server kopieren, z. B. nach `/opt/hallenradar3`, dort:
 
@@ -34,6 +37,7 @@ Tests: `.venv/bin/python -m pytest tests`
    ```
 
 3. `https://sposearch.de` öffnen und das Inhaberkonto anlegen. Das erste Konto ist immer der Inhaber.
+   Dafür ist der Einrichtungscode aus dem Server-Log nötig: `docker compose logs app | grep Einrichtungscode`.
 4. Unter **Einstellungen** den Anthropic-API-Schlüssel (console.anthropic.com → API Keys) und
    das Absenderprofil eintragen.
 5. Unter **Quellen** Google-Alerts-Feeds hinzufügen und eine erste Suche starten.
@@ -57,10 +61,12 @@ API-Schlüssel), z. B. nachts mit `sqlite3 data/hallenradar.sqlite3 ".backup /pf
 ## Automatischer Ablauf
 
 - Alle zwei Stunden: Google Alerts.
-- Jede Nacht: Vergabeportale (TED, simap.ch, PNCP, SECOP II), danach prüft der Assistent neue
-  Projekte und fasst fällige nach.
-- Wochenende ab Samstag 2 Uhr: Websuche über alle Regionen aus drei Blickwinkeln (Projekte,
-  kommunale Quellen, Architekten und Wettbewerbe). Fortschritt wird gespeichert.
+- Jede Nacht: Vergabeportale (TED, simap.ch, PNCP, SECOP II: Sporthallen und Lose für Parkett/Holzboden),
+  danach sucht JSCAN Ansprechpartner für neue Projekte (`HALLENRADAR_CONTACTS_PER_NIGHT`), der Assistent
+  prüft neue Projekte und fasst fällige nach. Wer ein Projekt ohne Ansprechpartner öffnet, startet die
+  Kontaktsuche sofort.
+- Wochenende ab Samstag 2 Uhr: Websuche über alle Regionen aus vier Blickwinkeln (Sport, Wohnungsbau,
+  Gewerblich, Architekten und Wettbewerbe). Fortschritt wird gespeichert.
 - Montag 7 Uhr: Mail an jede Person mit Radar-Zugang mit den neuen Projekten ihrer Regionen
   (Systemmail; abbestellbar unter **Mein Konto**).
 
@@ -70,8 +76,8 @@ Jede Claude-Anfrage wird protokolliert (**Einstellungen → KI-Kosten**, Schätz
 Claude Opus 5.5: 4 $ / 20 $ je Million Tokens ein/aus, Websuche 10 $ je 1.000 Suchen).
 Eine Regionssuche nutzt bis zu 12 Websuchen, eine Projektprüfung bis zu 10. Über
 `HALLENRADAR_SLOTS_PER_NIGHT` und `HALLENRADAR_AUTO_VERIFY` in der `.env` lässt sich steuern,
-wie viel nachts automatisch läuft. Die Wochenendsuche umfasst 62 Regionen × 3 Blickwinkel =
-186 Suchaufträge; über `HALLENRADAR_WEEKEND_MODES` lassen sich Blickwinkel weglassen. Die echten
+wie viel nachts automatisch läuft. Die Wochenendsuche umfasst 62 Regionen × 4 Blickwinkel =
+248 Suchaufträge; über `HALLENRADAR_WEEKEND_MODES` lassen sich Blickwinkel weglassen. Die echten
 Kosten stehen nach dem ersten Wochenende unter **KI-Kosten**. Übersetzungen der Projektdaten laufen über Claude Haiku 5.5
 (0,10 $ / 0,50 $ je Million Tokens) und werden nur einmal je Text und Sprache erzeugt.
 

@@ -46,7 +46,7 @@ def test_reject_deletes_registration_and_known_addresses_are_not_revealed(app, o
 
 def test_registration_needs_setup_and_strong_password(app, client):
     assert client.post("/api/register", json={"name": "A", "email": "a@example.test", "password": "ein-langes-passwort"}).status_code == 409
-    client.post("/api/setup", json={"email": "chef@example.test", "name": "Chef", "password": "ein-langes-passwort"})
+    client.post("/api/setup", json={"email": "chef@example.test", "name": "Chef", "password": "ein-langes-passwort", "code": client.app.state.hr.setup_code or ""})
     assert client.post("/api/register", json={"name": "A", "email": "a@example.test", "password": "kurz", "region": "dach"}).status_code == 400
 
 

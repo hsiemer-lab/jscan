@@ -6,7 +6,7 @@ services:
     environment:
       HALLENRADAR_ORIGIN: https://${HALLENRADAR_DOMAIN}
     volumes:
-      - ./data:/data
+      - ./data:/data:Z
     expose:
       - "8000"
 
@@ -19,7 +19,7 @@ services:
     environment:
       HALLENRADAR_DOMAIN: ${HALLENRADAR_DOMAIN}
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,Z
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

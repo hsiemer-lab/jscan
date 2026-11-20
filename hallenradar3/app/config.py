@@ -4,6 +4,17 @@ import os
 from pathlib import Path
 
 
+ALL_MODES = ("sport", "wohnungsbau", "gewerblich", "architekten")
+
+
+def _modes(value: str) -> tuple:
+    """Angles for the weekend search; old names (projekte, kommunal) from before the segment split mean all."""
+    chosen = [m.strip() for m in value.split(",") if m.strip()]
+    if not chosen or {"projekte", "kommunal"} & set(chosen):
+        return ALL_MODES
+    return tuple(m for m in chosen if m in ALL_MODES) or ALL_MODES
+
+
 def _int(name, default):
     try:
         return int(os.environ.get(name, default))
@@ -18,12 +29,13 @@ class Settings:
     model: str = field(default_factory=lambda: os.environ.get("HALLENRADAR_MODEL", "claude-opus-5-5"))
     # Translating project data into the reader's language is simple work: a smaller, cheaper model.
     translate: bool = field(default_factory=lambda: os.environ.get("HALLENRADAR_TRANSLATE", "1") == "1")
+    # Opening a project without contacts starts the contact search right away
+    auto_contacts: bool = field(default_factory=lambda: os.environ.get("HALLENRADAR_AUTO_CONTACTS", "1") == "1")
     translate_model: str = field(default_factory=lambda: os.environ.get("HALLENRADAR_TRANSLATE_MODEL", "claude-haiku-5-5"))
     scheduler: bool = field(default_factory=lambda: os.environ.get("HALLENRADAR_SCHEDULER", "1") == "1")
     # How many (country, region) slots the nightly search processes.
-    # Weekend: all regions from these angles (projekte, kommunal, architekten), starting Saturday night.
-    weekend_modes: tuple = field(default_factory=lambda: tuple(
-        m for m in os.environ.get("HALLENRADAR_WEEKEND_MODES", "projekte,kommunal,architekten").split(",") if m.strip()))
+    # Weekend: all regions from these angles (sport, wohnungsbau, gewerblich, architekten), from Saturday night.
+    weekend_modes: tuple = field(default_factory=lambda: _modes(os.environ.get("HALLENRADAR_WEEKEND_MODES", "")))
     # Extra slots on weekday nights (0 = only the weekend search).
     search_slots_per_night: int = field(default_factory=lambda: _int("HALLENRADAR_SLOTS_PER_NIGHT", 0))
     search_hour: int = field(default_factory=lambda: _int("HALLENRADAR_SEARCH_HOUR", 2))
@@ -32,6 +44,8 @@ class Settings:
     digest_min_relevance: int = field(default_factory=lambda: _int("HALLENRADAR_DIGEST_MIN_RELEVANCE", 40))
     # New projects the assistant verifies automatically per day (0 = only on request).
     auto_verify_per_day: int = field(default_factory=lambda: _int("HALLENRADAR_AUTO_VERIFY", 5))
+    # Projects per night that get a contact suggestion before anyone opens them (opening one searches right away)
+    contacts_per_night: int = field(default_factory=lambda: _int("HALLENRADAR_CONTACTS_PER_NIGHT", 20))
     linkedin_client_id: str = field(default_factory=lambda: os.environ.get("LINKEDIN_CLIENT_ID", ""))
     linkedin_client_secret: str = field(default_factory=lambda: os.environ.get("LINKEDIN_CLIENT_SECRET", ""))
     linkedin_api_version: str = field(default_factory=lambda: os.environ.get("LINKEDIN_API_VERSION", "202609"))

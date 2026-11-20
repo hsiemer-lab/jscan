@@ -53,7 +53,7 @@ def fake():
 @pytest.fixture
 def app(tmp_path, fake):
     # translation runs in background threads; tests that want it switch it on themselves
-    settings = Settings(data_dir=tmp_path, scheduler=False, origin="https://test.example", translate=False)
+    settings = Settings(data_dir=tmp_path, scheduler=False, origin="https://test.example", translate=False, auto_contacts=False)
     return create_app(settings, ai_client=fake)
 
 
@@ -65,7 +65,7 @@ def client(app):
 
 @pytest.fixture
 def owner(client):
-    r = client.post("/api/setup", json={"email": "chef@example.test", "name": "Chef", "password": "ein-langes-passwort"})
+    r = client.post("/api/setup", json={"email": "chef@example.test", "name": "Chef", "password": "ein-langes-passwort", "code": client.app.state.hr.setup_code or ""})
     assert r.status_code == 200, r.text
     return client
 

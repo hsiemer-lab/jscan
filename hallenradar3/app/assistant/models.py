@@ -60,3 +60,15 @@ class FollowUp(BaseModel):
     stage: Stage
     recommendation: str = Field(description="Empfehlung für das Nachfassen in 2-3 Sätzen")
     draft: Draft
+
+
+class ContactSearch(BaseModel):
+    contacts: list[DecisionMaker] = Field(
+        description="Ansprechpartner, wichtigste zuerst; mindestens die zuständige Stelle mit belegten Kontaktdaten")
+    primary_index: int = Field(description="Index des besten Erstkontakts in contacts (0-basiert), -1 wenn keiner")
+    note: str = Field(description="Kurz: warum dieser Erstkontakt, und was fehlt noch")
+
+
+class FirstMail(BaseModel):
+    subject: str
+    body: str = Field(description="Vollständiger E-Mail-Text inkl. Anrede und Grußformel, in der Sprache des Empfängers")

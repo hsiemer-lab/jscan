@@ -28,14 +28,13 @@ def test_assistant_only_for_chosen_colleagues_and_their_projects(app, owner, fak
     plain = invite_and_login(app, owner, "kollege", "plain@example.test")
     helper = invite_and_login(app, owner, "kollege", "helper@example.test", assistant=True)
     assert plain.get("/api/assistant/inbox").status_code == 403
-    assert plain.post(f"/api/projects/{de}/claim").status_code == 403
     assert plain.get("/api/me").json()["user"]["assistant"] is False
 
     # the colleague with assistant must take the project over first
     assert helper.post(f"/api/projects/{de}/assistant/pruefen").status_code == 403
     assert helper.get(f"/api/projects/{de}").json()["can_claim"] is True
     assert helper.post(f"/api/projects/{de}/claim").json() == {"ok": True}
-    assert plain.post(f"/api/projects/{de}/claim").status_code == 403
+    assert plain.post(f"/api/projects/{de}/claim").status_code == 409  # already in someone's CRM
     detail = helper.get(f"/api/projects/{de}").json()
     assert detail["can_work"] and detail["assignee"] == "Kollege"
     # someone else sees who works on it, but not the assistant data
@@ -59,14 +58,15 @@ def test_owner_sets_regions_assistant_and_assignment(app, owner):
     de, br = projects(app)
     colleague = invite_and_login(app, owner, "kollege", "k@example.test")
     user_id = next(u["id"] for u in owner.get("/api/users").json() if u["email"] == "k@example.test")
-    assert owner.post(f"/api/projects/{br}/assign", json={"user_id": user_id}).status_code == 400  # no assistant
+    assert owner.post(f"/api/projects/{br}/assign", json={"user_id": user_id}).status_code == 400  # not their region
     owner.patch(f"/api/users/{user_id}", json={"regions": ["dach", "latam"], "assistant": True})
     assert len(colleague.get("/api/projects").json()) == 2
     assert owner.post(f"/api/projects/{br}/assign", json={"user_id": user_id}).json() == {"ok": True}
     assert colleague.get(f"/api/projects/{br}").json()["can_work"] is True
-    # taking the assistant away releases the projects
+    # taking the assistant away keeps the projects in the colleague's CRM, only the assistant goes
     owner.patch(f"/api/users/{user_id}", json={"assistant": False})
-    assert app.state.hr.db.one("SELECT assigned_to FROM projects WHERE id=?", (br,))["assigned_to"] is None
+    detail = colleague.get(f"/api/projects/{br}").json()
+    assert detail["in_crm"] and detail["can_work"] is False and detail["can_edit"]
     assert owner.patch(f"/api/users/{user_id}", json={"regions": []}).status_code == 400
 
 

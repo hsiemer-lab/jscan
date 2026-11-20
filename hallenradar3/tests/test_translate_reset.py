@@ -20,12 +20,12 @@ def wait_for_jobs(app):
 
 @pytest.fixture
 def tapp(tmp_path, fake):
-    return create_app(Settings(data_dir=tmp_path, scheduler=False, origin="https://test.example"), ai_client=fake)
+    return create_app(Settings(data_dir=tmp_path, scheduler=False, origin="https://test.example", auto_contacts=False), ai_client=fake)
 
 
 def test_project_data_is_shown_in_the_readers_language(tapp, fake):
     owner = TestClient(tapp, headers=HEADERS)
-    owner.post("/api/setup", json={"email": "chef@example.test", "name": "Chef", "password": "ein-langes-passwort"})
+    owner.post("/api/setup", json={"email": "chef@example.test", "name": "Chef", "password": "ein-langes-passwort", "code": owner.app.state.hr.setup_code or ""})
     owner.put("/api/me/language", json={"language": "da"})
     db = tapp.state.hr.db
     pid, _ = upsert(db, "DE", {"title": "Neubau Dreifeldhalle Ulm", "summary": "Die Stadt plant eine Halle.", "relevance": 80},

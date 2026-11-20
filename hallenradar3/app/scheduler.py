@@ -1,8 +1,8 @@
 """Background jobs.
 
 - every 2 hours: Google Alerts
-- every night (search hour): procurement portals, automatic checks and follow-ups by the
-  assistant, optionally a few extra search slots
+- every night (search hour): procurement portals, contact suggestions, automatic checks and
+  follow-ups by the assistant, optionally a few extra search slots
 - weekend (from Saturday, search hour): web search over all regions from every configured angle;
   progress is stored, so a restart continues where it stopped
 - Monday (digest hour): mail with the new projects to everyone with radar access
@@ -85,6 +85,8 @@ class Scheduler:
                 if settings.search_slots_per_night and weekend_start(at, settings.search_hour) is None:
                     for slot in engine.next_slots(db, settings.search_slots_per_night, modes=list(settings.weekend_modes)):
                         await asyncio.to_thread(engine.run_slot, db, ai, slot["country"], slot["region"], slot["mode"])
+                for project_id in pipeline.contact_candidates(db, settings.contacts_per_night):
+                    await self._safe(pipeline.find_contacts, project_id)
                 for project_id in pipeline.auto_verify_candidates(db, settings.auto_verify_per_day):
                     await self._safe(pipeline.verify_and_plan, project_id)
                 for project_id in pipeline.due_followups(db):

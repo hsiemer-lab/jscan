@@ -67,7 +67,7 @@ def test_portals_are_fetched_filtered_and_judged(app, owner, fake):
     db, ai = app.state.hr.db, app.state.hr.ai
     verdicts = {"items": [
         {"index": i, "relevant": i != 1, "country": "",
-         "project": {"title": f"Projekt {i}", "kind": "neubau", "city": "", "region": "", "client_org": "", "architect": "",
+         "project": {"title": f"Projekt {i}", "segment": "sport", "kind": "neubau", "city": "", "region": "", "client_org": "", "architect": "",
                      "stage": "ausschreibung", "size": "", "budget": "", "timeline": "", "summary": "", "relevance": 70}}
         for i in range(4)]}
     fake.messages.parsed = [verdicts]
@@ -125,8 +125,9 @@ def test_architect_angle_names_known_offices(app, fake):
     assert "Büro Beispiel ZT" in prompt and "arching.at" in prompt and result["label"].endswith("Architekten und Wettbewerbe")
     fake.messages.created = [([search_result("https://a.at/1"), text("x")], "end_turn")]
     fake.messages.parsed = [{"projects": []}]
-    engine.run_slot(db, ai, "AT", "Steiermark", "kommunal")
-    assert "Gemeinderatsprotokolle" in fake.messages.calls[-2][1]["messages"][0]["content"]
+    engine.run_slot(db, ai, "AT", "Steiermark", "wohnungsbau")
+    prompt = fake.messages.calls[-2][1]["messages"][0]["content"]
+    assert "gemeinnützige Bauvereinigungen" in prompt and "Eigentumswohnungen" in prompt and "nur Projekte im Bereich Wohnungsbau" in prompt
 
 
 def test_weekend_search_covers_every_slot_once(app, monkeypatch):
@@ -140,7 +141,7 @@ def test_weekend_search_covers_every_slot_once(app, monkeypatch):
     monkeypatch.setattr("app.search.alerts.run", lambda db, ai: {})
     scheduler = Scheduler(state)
     asyncio.run(scheduler.tick(datetime(2026, 11, 14, 3)))              # a past Saturday
-    total = len(list(engine.slots())) * 3
+    total = len(list(engine.slots())) * 4
     assert len(ran) == total and len(set(ran)) == total
     asyncio.run(scheduler.tick(datetime(2026, 11, 15, 10)))            # Sunday: nothing left
     assert len(ran) == total

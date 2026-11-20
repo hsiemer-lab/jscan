@@ -9,7 +9,7 @@ from app.search.merge import upsert
 def dossier(verified=True):
     return {
         "verified": verified, "confidence": 85, "verification_note": "Ratsbeschluss vom März.",
-        "project": {"title": "Neubau Dreifeldhalle A", "kind": "neubau", "city": "Stadt A", "region": "Bayern",
+        "project": {"title": "Neubau Dreifeldhalle A", "segment": "sport", "kind": "neubau", "city": "Stadt A", "region": "Bayern",
                     "client_org": "Stadt A", "architect": "Büro B", "stage": "planung", "size": "Dreifeldhalle",
                     "budget": "8 Mio. EUR", "timeline": "Ausschreibung Q2/2027", "summary": "Belegt.", "relevance": 85},
         "analysis": {"fit": "gut", "opportunity": "1.200 m²", "decision_timing": "LV durch Büro B", "risks": "Budget",
@@ -55,7 +55,7 @@ def test_colleague_does_not_see_assistant_data(app, owner, fake):
     project_id = make_project(app)
     colleague = invite_and_login(app, owner, "kollege", "k@example.test")
     p = colleague.get(f"/api/projects/{project_id}").json()
-    assert "dossier" not in p and "drafts" not in p and "handoff_note" not in p
+    assert "dossier" not in p and p["drafts"] == [] and "handoff_note" not in p  # only their own mails
     assert colleague.post(f"/api/projects/{project_id}/notes", json={"text": "Kenne den Architekten"}).status_code == 200
     assert colleague.post(f"/api/projects/{project_id}/assistant/pruefen").status_code == 403
 

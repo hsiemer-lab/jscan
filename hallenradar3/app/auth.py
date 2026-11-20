@@ -108,8 +108,6 @@ def update_user(db: Database, user_id: int, regions=None, assistant=None, langua
             conn.execute("UPDATE users SET regions=? WHERE id=?", (cleaned, user_id))
         if assistant is not None and user["role"] == "kollege":
             conn.execute("UPDATE users SET assistant=? WHERE id=?", (int(bool(assistant)), user_id))
-            if not assistant:  # without an assistant nobody works these projects in their name
-                conn.execute("UPDATE projects SET assigned_to=NULL WHERE assigned_to=?", (user_id,))
         if court_buddy is not None and user["role"] == "kollege":
             conn.execute("UPDATE users SET court_buddy=? WHERE id=?", (int(bool(court_buddy)), user_id))
             if not court_buddy:  # their Court Members fall back to the owner until someone else takes them
@@ -233,6 +231,17 @@ def list_users(db: Database):
         "SELECT u.id, u.email, u.name, u.role, u.active, u.approved, u.regions, u.assistant, u.court_buddy, u.language, u.created, (u.pw_hash IS NOT NULL) AS activated, "
         "EXISTS(SELECT 1 FROM invites i WHERE i.user_id=u.id AND i.expires>?) AS invite_open "
         "FROM users u ORDER BY u.approved, u.role, u.name", (now(),))
+
+
+def delete_user(db: Database, user_id: int, confirm_name: str):
+    """Delete a colleague (not the owner, not Court Members: those are handled in COURT-MEMBER)."""
+    with db.tx() as conn:
+        user = conn.execute("SELECT name, role FROM users WHERE id=?", (user_id,)).fetchone()
+        if not user or user["role"] != "kollege":
+            raise AuthError(404, "Konto nicht gefunden.")
+        if confirm_name.strip() != user["name"]:
+            raise AuthError(400, "Der Name stimmt nicht überein. Es wurde nichts gelöscht.")
+        conn.execute("DELETE FROM users WHERE id=?", (user_id,))  # projects, notes and drafts are kept (SET NULL)
 
 
 def set_active(db: Database, user_id: int, active: bool):

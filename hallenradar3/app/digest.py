@@ -27,6 +27,9 @@ TEXTS = {
               "en": "All projects: {link}\n\nThis mail comes every Monday. Unsubscribe under JSCAN → My account.",
               "da": "Alle projekter: {link}\n\nDenne mail kommer hver mandag. Afmeld under JSCAN → Min konto."},
     "relevance": {"de": "Relevanz", "en": "Relevance", "da": "Relevans"},
+    "sport": {"de": "Sport", "en": "Sports", "da": "Sport"},
+    "wohnungsbau": {"de": "Wohnungsbau", "en": "Residential", "da": "Boligbyggeri"},
+    "gewerblich": {"de": "Gewerblich", "en": "Commercial", "da": "Erhverv"},
 }
 DATE_FORMAT = {"de": "%d.%m.%Y", "en": "%d/%m/%Y", "da": "%d.%m.%Y"}
 
@@ -47,7 +50,7 @@ def send(db: Database, ai: AI | None, settings: Settings, since: int | None = No
     since = since if since is not None else (int(json.loads(last["value"])) if last else now() - 7 * 86400)
     newest = db.one("SELECT COALESCE(MAX(first_seen), 0) AS t FROM projects")["t"]
     # (since, newest]: every project goes out exactly once, even when two runs fall into the same second
-    projects = db.all("SELECT id, title, country, city, relevance, stage FROM projects WHERE first_seen>? AND first_seen<=? "
+    projects = db.all("SELECT id, title, segment, country, city, relevance, stage FROM projects WHERE first_seen>? AND first_seen<=? "
                       "AND relevance>=? AND status!='verworfen' ORDER BY relevance DESC, first_seen DESC",
                       (since, newest, settings.digest_min_relevance))
     queued = 0
@@ -68,7 +71,8 @@ def send(db: Database, ai: AI | None, settings: Settings, since: int | None = No
         lines = [_t("intro", lang, name=person["name"], since=datetime.fromtimestamp(since).strftime(DATE_FORMAT[lang])), ""]
         for p in rows[:LIMIT]:
             place = ", ".join(x for x in (p["city"], COUNTRIES[p["country"]][0] if p["country"] in COUNTRIES else p["country"]) if x)
-            lines += [f"• {cache.get(p['title'], p['title'])}", f"  {place} · {_t('relevance', lang)} {p['relevance']}",
+            segment = f"{_t(p['segment'], lang)} · " if p["segment"] in TEXTS else ""
+            lines += [f"• {cache.get(p['title'], p['title'])}", f"  {segment}{place} · {_t('relevance', lang)} {p['relevance']}",
                       f"  {origin}/#projekt/{p['id']}"]
         if len(rows) > LIMIT:
             lines.append(_t("more", lang, n=len(rows) - LIMIT))
