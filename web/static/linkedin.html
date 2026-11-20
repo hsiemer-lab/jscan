@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LinkedIn · JSCAN</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="linkedin.js"></script>
+<link rel="icon" href="/junckers-jj-192.png" type="image/png">
+<link rel="stylesheet" href="/experience.css">
+</head>
+<body class="junckers-app linkedin-page">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="brand-header">
+    <a href="/?view=radar"><img src="logo.png" alt="Junckers"></a>
+    <span>JSCAN</span>
+    <span class="brand-current">LinkedIn</span>
+    <a id="linkedin-account" class="button" href="/?view=account">My account</a>
+    <button id="linkedin-logout" type="button">Sign out</button>
+    <img id="linkedin-avatar" class="linkedin-avatar" alt="" width="38" height="38" hidden>
+  </header>
+  <div class="linkedin-shell">
+    <aside class="linkedin-rail">
+      <a href="/?view=radar" class="button">JSCAN</a>
+      <nav id="sections" aria-label="LinkedIn" hidden></nav>
+    </aside>
+    <main id="main-content" tabindex="-1">
+      <h1 id="linkedin-heading">LinkedIn</h1>
+      <p id="status" role="status"></p>
+      <div id="section"></div>
+    </main>
+  </div>
+  <footer>App by H. Siemer</footer>
+</body>
+</html>

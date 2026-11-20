@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JSCAN</title>
+<link rel="icon" href="/static/icon.png">
+<link rel="apple-touch-icon" href="/static/icon.png">
+<link rel="stylesheet" href="/static/style.css?v=7">
+<script src="/static/i18n.js?v=7" defer></script>
+<script src="/static/app.js?v=7" defer></script>
+<script src="/static/linkedin.js?v=7" defer></script>
+<script src="/static/court.js?v=7" defer></script>
+</head>
+<body>
+<header>
+  <a href="#radar" class="brand"><img src="/static/logo.png" alt="Junckers"><span id="brand-name">JSCAN</span></a>
+  <nav id="areas" aria-label="Bereiche" hidden></nav>
+  <div id="lang-slot"></div>
+  <div id="account" hidden></div>
+</header>
+<div class="shell" id="shell">
+  <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="rail" hidden></button>
+  <aside id="rail" hidden><nav id="sections" aria-label="Menü"></nav></aside>
+  <main id="main" aria-live="polite"></main>
+</div>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

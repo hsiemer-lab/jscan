@@ -1,0 +1,25 @@
+{
+  "name": "JSCAN",
+  "short_name": "JSCAN",
+  "lang": "en",
+  "id": "/jscan",
+  "start_url": "/?portal=jscan",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#fffefa",
+  "background_color": "#f5f4f0",
+  "icons": [
+    {
+      "src": "/junckers-jj-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/junckers-jj-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

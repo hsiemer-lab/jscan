@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>JSCAN</title>
+  <meta name="apple-mobile-web-app-title" content="JSCAN">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/junckers-jj-180.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+  <link rel="icon" href="/junckers-jj-192.png" type="image/png">
+<link rel="stylesheet" href="/experience.css">
+</head>
+<body class="junckers-app">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <header class="brand-header">
+    <img src="logo.png" alt="Junckers">
+    <a class="brand-home" href="/?view=radar" aria-label="JSCAN">JSCAN</a>
+    <span id="demo" hidden>Vorschau</span>
+    <select id="page-language" aria-label="Sprache" hidden>
+          <option value="en" lang="en">English</option>
+          <option value="de" lang="de">Deutsch</option>
+          <option value="da" lang="da">Dansk</option>
+    </select>
+    <a id="linkedin-link" class="button" href="linkedin.html" hidden>LinkedIn</a>
+    <a id="court-link" class="button" href="/court.html" hidden>COURT-MEMBER</a>
+    <div id="account-actions" class="actions" hidden>
+      <select id="workspace-picker" aria-label="Umgebung"></select>
+      <button id="account-open" type="button" aria-pressed="false">Mein Konto</button>
+      <button id="sign-out" type="button">Abmelden</button>
+    </div>
+    <img id="linkedin-avatar" class="linkedin-avatar" alt="" width="38" height="38" hidden>
+    <a id="help-link" class="button" href="hilfe.html">Hilfe</a>
+  </header>
+  <div class="linkedin-shell radar-shell" id="radar-shell">
+    <aside class="linkedin-rail radar-rail" id="radar-rail" hidden>
+        <nav id="radar-navigation" aria-label="Ansicht" hidden>
+          <button id="radar-tab" aria-pressed="true">Radar</button>
+          <button id="crm-tab" aria-pressed="false">CRM</button>
+          <button id="refresh">Aktualisieren</button>
+        </nav>
+    </aside>
+  <main id="main-content" tabindex="-1">
+    <h1 id="page-heading" tabindex="-1">JSCAN</h1>
+    <section id="auth-panel" class="card auth-card" hidden>
+      <section id="jscan-login-block" class="portal-block jscan-login-block">
+        <span class="portal-eyebrow">JUNCKERS · JSCAN</span>
+        <h2>Dein Zugang zu Projekten und Kontakten</h2>
+        <button type="button" id="login-jscan" aria-pressed="true">JSCAN Login</button>
+        <div id="auth-controls">
+      <nav aria-label="Zugang" id="auth-tabs">
+        <button id="show-login" type="button" aria-pressed="true">Anmelden</button>
+        <button id="show-register" type="button" aria-pressed="false">Registrieren</button>
+      </nav>
+      <p id="court-invite-hint" hidden>Dein Court Buddy oder Junckers stellt dir deinen Zugang bereit.</p>
+      <form id="login-form">
+        <label id="login-workspace">Umgebung <select name="workspace">
+          <option value="dach">DACH</option>
+          <option value="emea">EMEA &amp; Afrika</option>
+          <option value="southamerica">Südamerika</option>
+        </select></label>
+        <label>E-Mail-Adresse <input name="email" type="email" autocomplete="username" required maxlength="254"></label>
+        <label>Passwort <input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <button class="primary">Anmelden</button>
+        <button id="show-forgot" type="button">Passwort vergessen?</button>
+      </form>
+      <form id="register-form" hidden>
+        <label>Umgebung <select name="workspace">
+          <option value="dach">DACH</option>
+          <option value="emea">EMEA &amp; Afrika</option>
+          <option value="southamerica">Südamerika</option>
+        </select></label>
+        <label>Name <input name="name" autocomplete="name" required maxlength="100"></label>
+        <label>E-Mail-Adresse <input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+        <label>Passwort <input name="password" type="password" autocomplete="new-password" required minlength="14" maxlength="128"></label>
+        <small>Mindestens 14 Zeichen. Dein Konto wird nach der Freigabe durch Harm Siemer aktiv.</small>
+        <label>Profilsprache <select name="language">
+          <option value="en" lang="en">English</option>
+          <option value="de" lang="de">Deutsch</option>
+          <option value="da" lang="da">Dansk</option>
+        </select></label>
+        <small>Die Freischaltungs-E-Mail kann im Junk- oder Spam-Ordner landen. Prüfe diesen Ordner und markiere die Nachricht bei Bedarf als „Kein Spam“.</small>
+        <button class="primary">Registrierung abschicken</button>
+      </form>
+      <form id="verify-form" hidden>
+        <button id="verify-passkey" type="button" hidden>Mit Passkey bestätigen</button>
+        <label id="verify-code-label">Authenticator- oder Wiederherstellungscode <input name="code" autocomplete="one-time-code" required maxlength="16"></label>
+        <button class="primary">Anmeldung abschließen</button>
+        <button id="cancel-verify" type="button">Zurück zur Anmeldung</button>
+      </form>
+      <form id="forgot-form" hidden>
+        <label>E-Mail-Adresse <input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+        <button class="primary">Link anfordern</button>
+      </form>
+      <form id="reset-form" hidden>
+        <label>Neues Passwort <input name="password" type="password" autocomplete="new-password" minlength="14" maxlength="128" required></label>
+        <label>Neues Passwort wiederholen <input name="confirmation" type="password" autocomplete="new-password" minlength="14" maxlength="128" required></label>
+        <button class="primary">Neues Passwort speichern</button>
+      </form>
+      <p id="auth-message" role="status"></p>
+        </div>
+      </section>
+      <section id="court-login-block" class="portal-block court-login-block">
+        <span class="portal-eyebrow">JUNCKERS · OWNERS CLUB</span>
+        <h2>COURT-MEMBER</h2>
+        <p>Dein Court. Dein Service. Dein persönlicher Court Buddy.</p>
+        <div class="member-perks"><span>YOUR COURTS</span><span>SERVICE</span><span>J-SHOP</span></div>
+        <button type="button" id="login-court" aria-pressed="false">Zum COURT-MEMBER Login</button>
+      </section>
+    </section>
+    <section id="account-panel" class="card auth-card" hidden>
+      <h2>Mein Konto</h2>
+      <p id="account-name"></p>
+      <form id="language-form">
+        <label>Profilsprache <select name="language">
+          <option value="en" lang="en">English</option>
+          <option value="de" lang="de">Deutsch</option>
+          <option value="da" lang="da">Dansk</option>
+        </select></label>
+        <button class="primary">Sprache speichern</button>
+      </form>
+      <h3>Anmeldung absichern</h3>
+      <form id="passkey-start" hidden>
+        <h3>Passkey</h3>
+        <p id="passkey-status"></p>
+        <label>Aktuelles Passwort <input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <button class="primary">Passkey hinzufügen</button>
+      </form>
+      <h3>Authenticator-App</h3>
+      <p id="totp-status"></p>
+      <form id="totp-start" hidden>
+        <label>Aktuelles Passwort <input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="primary">Authenticator einrichten</button>
+      </form>
+      <form id="totp-confirm" hidden>
+        <fieldset>
+          <legend>Einrichtungsmethode</legend>
+          <label><input type="radio" name="setup" value="qr" checked> QR-Code scannen</label>
+          <label><input type="radio" name="setup" value="manual"> Schlüssel manuell eingeben</label>
+        </fieldset>
+        <img id="totp-qr" width="180" height="180" alt="QR-Code für den Authenticator">
+        <div id="totp-manual" hidden>
+          <p>Gib diesen Schlüssel in deiner Authenticator-App ein und wähle einen zeitbasierten Code.</p>
+          <code id="totp-secret"></code>
+        </div>
+        <label>Code aus der App <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label>
+        <button class="primary">Authenticator aktivieren</button>
+      </form>
+      <div id="recovery" hidden>
+        <h3>Wiederherstellungscodes</h3>
+        <p>Bewahre diese Codes sicher auf. Jeder Code kann einmal verwendet werden.</p>
+        <pre id="recovery-codes"></pre>
+      </div>
+      <p id="account-message" role="status"></p>
+    </section>
+    <section id="admin-panel" class="card" hidden>
+      <h2>Benutzerfreigaben</h2>
+      <a class="button" href="/court.html?view=admin">COURT-MEMBER · Administration</a>
+      <button id="members-refresh" type="button">Liste aktualisieren</button>
+      <div id="members"></div>
+      <p id="mail-status"></p>
+      <p id="admin-message" role="status"></p>
+      <h3>OpenAI-Schlüssel für die Recherche</h3>
+      <p id="research-key-status"></p>
+      <form id="research-key-form">
+        <label>OpenAI-API-Schlüssel <input name="apiKey" type="password" autocomplete="off" required maxlength="512"></label>
+        <label>Dein Admin-Passwort <input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <button class="primary">Schlüssel speichern</button>
+      </form>
+      <p id="research-key-message" role="status"></p>
+    </section>
+    <p id="message" role="status">JSCAN wird geladen …</p>
+    <div id="radar-content">
+      <div id="dashboard" hidden>
+        <div class="metrics" aria-label="Übersicht">
+          <div><span>Radarprojekte</span><strong id="radar-count">–</strong></div>
+          <div><span>Im CRM</span><strong id="crm-count">–</strong></div>
+          <div><span>Wiedervorlagen fällig</span><strong id="due-count">–</strong></div>
+        </div>
+        <details class="card research-panel">
+          <summary>Recherche, Bericht und Excel</summary>
+          <form id="research">
+            <fieldset>
+              <legend>Suchgebiet</legend>
+              <div id="search-countries"></div>
+            </fieldset>
+            <p>Alle Suchen verwenden die ausführliche Marktrecherche: kommunale Quellen, Presse, Architekten und gezielte Ansprechpartner-Recherche.</p>
+            <div class="actions">
+              <button id="research-start" type="submit" class="primary" disabled>Recherche starten</button>
+              <a class="button" href="bericht.html" target="_blank" rel="noopener">Bericht öffnen</a>
+              <a class="button" href="projekte.xlsx">Excel herunterladen</a>
+            </div>
+            <p id="research-status" role="status"></p>
+          </form>
+        </details>
+      </div>
+      <p id="content-language-status" role="status" hidden></p>
+      <section id="workspace" hidden>
+        <div class="toolbar">
+          <label class="search"><span class="visually-hidden">Projekte suchen</span><input id="search" type="search" placeholder="Projekte suchen" autocomplete="off"></label>
+        </div>
+        <label id="crm-filter" hidden><input id="crm-all" type="checkbox"> CRM-Projekte aller Nutzer anzeigen</label>
+        <button id="crm-reset-all" type="button" hidden>Gesamtes CRM zurücksetzen</button>
+        <div id="selection-bar" class="actions" hidden>
+          <button id="import-selected" class="primary">Auswahl ins CRM übernehmen</button>
+          <button id="clear-selection">Auswahl aufheben</button>
+        </div>
+        <div id="projects"></div>
+      </section>
+      <section id="detail" hidden>
+        <button id="back">Alle Projekte</button>
+        <div id="project"></div>
+      </section>
+    </div>
+  </main>
+  </div>
+  <footer>App by H. Siemer</footer>
+</body>
+</html>

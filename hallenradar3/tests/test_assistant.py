@@ -1,0 +1,99 @@
+from datetime import date
+
+from conftest import invite_and_login, search_result, text
+
+from app.assistant import pipeline
+from app.search.merge import upsert
+
+
+def dossier(verified=True):
+    return {
+        "verified": verified, "confidence": 85, "verification_note": "Ratsbeschluss vom März.",
+        "project": {"title": "Neubau Dreifeldhalle A", "kind": "neubau", "city": "Stadt A", "region": "Bayern",
+                    "client_org": "Stadt A", "architect": "Büro B", "stage": "planung", "size": "Dreifeldhalle",
+                    "budget": "8 Mio. EUR", "timeline": "Ausschreibung Q2/2027", "summary": "Belegt.", "relevance": 85},
+        "analysis": {"fit": "gut", "opportunity": "1.200 m²", "decision_timing": "LV durch Büro B", "risks": "Budget",
+                     "open_questions": ["Wer ist Fachplaner?"]},
+        "decision_makers": [
+            {"name": "Erika Muster", "role": "Leiterin Hochbauamt", "organisation": "Stadt A", "email": "e.muster@stadt-a.de",
+             "phone": "", "source_url": "https://stadt-a.de/hochbau", "why": "Projektleitung"},
+            {"name": "Erfundener Kontakt", "role": "Chef", "organisation": "X", "email": "x@x.de",
+             "phone": "", "source_url": "https://erfunden.example", "why": "?"},
+        ],
+        "strategy_summary": "Früh mit dem Architekten sprechen.",
+        "steps": [{"order": 1, "when": "sofort", "who": "Büro B", "channel": "email", "action": "Planungshilfe anbieten"}],
+        "drafts": [
+            {"channel": "email", "recipient_name": "Erika Muster", "recipient_email": "e.muster@stadt-a.de",
+             "subject": "Sporthalle A – Bodenplanung", "body": "Guten Tag Frau Muster, …", "suggested_date": "2026-11-25"},
+            {"channel": "email", "recipient_name": "Erfundener Kontakt", "recipient_email": "x@x.de",
+             "subject": "Hallo", "body": "…", "suggested_date": ""},
+        ],
+    }
+
+
+def make_project(app):
+    project_id, _ = upsert(app.state.hr.db, "DE", {"title": "Neubau Dreifeldhalle A", "city": "Stadt A", "relevance": 80},
+                           ["https://stadt-a.de/halle"], "websuche")
+    return project_id
+
+
+def test_verify_keeps_only_sourced_people_and_addresses(app, owner, fake):
+    project_id = make_project(app)
+    fake.messages.created = [([search_result("https://stadt-a.de/hochbau"), text("Recherche")], "end_turn")]
+    fake.messages.parsed = [dossier()]
+    pipeline.verify_and_plan(app.state.hr.db, app.state.hr.ai, project_id)
+    p = owner.get(f"/api/projects/{project_id}").json()
+    assert p["status"] == "strategie" and p["architect"] == "Büro B"
+    assert [c["name"] for c in p["contacts"]] == ["Erika Muster"]
+    assert [m["name"] for m in p["dossier"]["decision_makers"]] == ["Erika Muster"]
+    recipients = sorted(d["recipient"] for d in p["drafts"])
+    assert recipients == ["", "e.muster@stadt-a.de"]  # the invented address is not carried over
+    assert fake.messages.calls[0][1]["output_config"] == {"effort": "high"}
+
+
+def test_colleague_does_not_see_assistant_data(app, owner, fake):
+    project_id = make_project(app)
+    colleague = invite_and_login(app, owner, "kollege", "k@example.test")
+    p = colleague.get(f"/api/projects/{project_id}").json()
+    assert "dossier" not in p and "drafts" not in p and "handoff_note" not in p
+    assert colleague.post(f"/api/projects/{project_id}/notes", json={"text": "Kenne den Architekten"}).status_code == 200
+    assert colleague.post(f"/api/projects/{project_id}/assistant/pruefen").status_code == 403
+
+
+def test_handoff_followup_and_draft_lifecycle(app, owner, fake):
+    project_id = make_project(app)
+    assert owner.post(f"/api/projects/{project_id}/handoff", json={"action": "termin"}).json() == {"ok": True}
+    assert owner.get("/api/assistant/inbox").json()["appointments"][0]["id"] == project_id
+    today = date.today().isoformat()
+    owner.post(f"/api/projects/{project_id}/handoff",
+               json={"action": "zurueck", "date": today, "note": "Gutes Gespräch, Muster vor Ort schicken."})
+    db = app.state.hr.db
+    assert pipeline.due_followups(db) == [project_id]
+
+    fake.messages.created = [([search_result("https://stadt-a.de/news"), text("Ausschreibung veröffentlicht")], "end_turn")]
+    fake.messages.parsed = [{"news": "Ausschreibung veröffentlicht", "stage": "ausschreibung", "recommendation": "Jetzt nachfassen.",
+                             "draft": {"channel": "email", "recipient_name": "Niemand", "recipient_email": "neu@unbekannt.de",
+                                       "subject": "Nachfrage", "body": "Guten Tag …", "suggested_date": today}}]
+    pipeline.follow_up(db, app.state.hr.ai, project_id)
+    assert "Übergabenotiz des Inhabers:\nGutes Gespräch" in fake.messages.calls[-1][1]["messages"][0]["content"]
+    p = owner.get(f"/api/projects/{project_id}").json()
+    assert p["followup_at"] is None and p["stage"] == "ausschreibung"
+    draft = p["drafts"][0]
+    assert draft["purpose"] == "nachfassen" and draft["recipient"] == ""  # unknown address not trusted
+    assert pipeline.due_followups(db) == []
+
+    # the server never sends e-mail; the draft is opened in Outlook and then marked as sent
+    owner.patch(f"/api/drafts/{draft['id']}", json={"recipient": "e.muster@stadt-a.de"})
+    assert owner.post(f"/api/drafts/{draft['id']}/send").status_code == 404
+    assert owner.post(f"/api/drafts/{draft['id']}/erledigt").json() == {"ok": True}
+    assert owner.post(f"/api/drafts/{draft['id']}/erledigt").status_code == 400
+    assert owner.get("/api/assistant/inbox").json()["drafts"] == []
+
+
+def test_profile_and_key(owner, app):
+    owner.put("/api/profile", json={"name": "Chef", "position": "Vertrieb", "evil": "x"})
+    profile = owner.get("/api/profile").json()
+    assert profile["name"] == "Chef" and "evil" not in profile and profile["company"] == "Junckers"
+    assert owner.put("/api/ai-key", json={"key": "falsch"}).status_code == 502
+    assert owner.put("/api/ai-key", json={"key": "sk-ant-test"}).status_code == 200
+    assert (app.state.hr.settings.data_dir / ".anthropic-key").stat().st_mode & 0o077 == 0

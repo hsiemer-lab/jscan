@@ -1,0 +1,15 @@
+**
+!hallenradar.py
+!hallenradar_crm.py
+!hallenradar_sharepoint.py
+!web/
+!web/__init__.py
+!web/requirements.txt
+!web/server.py
+!web/auth.py
+!web/notifications.py
+!web/migrate.py
+!web/static/
+!web/static/**
+!web/selfhost/
+!web/selfhost/Dockerfile

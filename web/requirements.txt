@@ -1,0 +1,7 @@
+gunicorn>=23,<27; platform_system != "Windows"
+openpyxl>=3.1,<4
+qrcode>=8,<9
+tzdata
+webauthn>=2.2,<3
+Pillow>=11,<14
+pillow-heif>=1,<2

@@ -1,0 +1,15 @@
+__pycache__/
+.venv*/
+hallenradar-daten/
+.DS_Store
+iphone/config.json
+
+# Local self-host configuration
+.env
+users.caddy
+/data/
+hallenradar-import.json
+
+# Build downloads and local tool config
+/Downloads/
+/.claude/

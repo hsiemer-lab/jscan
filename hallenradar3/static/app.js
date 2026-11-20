@@ -1,0 +1,879 @@
+"use strict";
+// Hallenradar 3 – single-page UI. All text goes through textContent (no innerHTML with data).
+
+const $main = document.getElementById("main");
+let me = null;
+let meta = null; // countries, groups, statuses
+let pollTimer = null;
+let translateTimer = null, translateTries = 0, translateKey = "";
+let showOriginal = sessionStorage.getItem("showOriginal") === "1";  // project data untranslated
+
+const STATUS_LABEL = {
+  "neu": "Neu", "geprüft": "Geprüft", "strategie": "Strategie bereit", "kontaktiert": "Kontaktiert",
+  "termin": "Termin – bei dir", "nachfassen": "Nachfassen geplant", "gewonnen": "Gewonnen",
+  "verloren": "Verloren", "verworfen": "Verworfen",
+};
+const KIND_LABEL = { neubau: "Neubau", sanierung: "Sanierung", wettbewerb: "Wettbewerb",
+  ausschreibung: "Ausschreibung", sonstiges: "Sonstiges" };
+
+// ---------- helpers ----------
+function h(tag, attrs = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+
+async function api(path, options = {}) {
+  const init = { method: options.method || "GET", headers: { "x-hallenradar": "1" }, credentials: "same-origin" };
+  if (options.body !== undefined) {
+    init.headers["content-type"] = "application/json";
+    init.body = JSON.stringify(options.body);
+  }
+  const res = await fetch(path, init);
+  let data = null;
+  try { data = await res.json(); } catch { /* empty */ }
+  if (!res.ok) {
+    if (res.status === 401 && path !== "/api/login") { me = null; route(); }
+    throw new Error((data && data.detail && (typeof data.detail === "string" ? data.detail : "Ungültige Eingabe.")) || `Fehler ${res.status}`);
+  }
+  return data;
+}
+
+function toast(text) {
+  const t = document.getElementById("toast");
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, 4500);
+}
+
+async function act(button, fn, done) {
+  button.disabled = true;
+  try { const r = await fn(); if (done) toast(done); return r; }
+  catch (e) { toast(e.message); }
+  finally { button.disabled = false; }
+}
+
+function formData(form) { return Object.fromEntries(new FormData(form).entries()); }
+function fmtDate(ts) { return ts ? new Date(ts * 1000).toLocaleDateString(LOCALE[LANG]) : "–"; }
+function fmtDateTime(ts) { return ts ? new Date(ts * 1000).toLocaleString(LOCALE[LANG], { dateStyle: "short", timeStyle: "short" }) : "–"; }
+function isoToDe(iso) { return iso ? new Date(`${iso}T12:00:00`).toLocaleDateString(LOCALE[LANG]) : ""; }
+function relevancePill(r) { return h("span", { class: "pill" + (r >= 70 ? " hot" : "") }, `Relevanz ${r}`); }
+function statusPill(s) {
+  const cls = ["termin", "nachfassen"].includes(s) ? " warn" : ["strategie", "kontaktiert", "gewonnen"].includes(s) ? " ok" : "";
+  return h("span", { class: "pill" + cls }, STATUS_LABEL[s] || s);
+}
+function render(...nodes) { clearInterval(pollTimer); clearTimeout(translateTimer); $main.replaceChildren(...nodes.filter((n) => n !== null && n !== undefined && n !== false)); window.scrollTo(0, 0); }
+// Project data is translated in the background; check back a few times until it is there.
+function whenTranslated(pending, refresh) {
+  clearTimeout(translateTimer);
+  const key = location.hash;
+  if (key !== translateKey) { translateKey = key; translateTries = 0; }
+  if (!pending || translateTries >= 8) return;
+  translateTries += 1;
+  translateTimer = setTimeout(() => {
+    if (location.hash !== key) return;
+    const typing = document.activeElement && document.activeElement.matches("input, textarea, select") && document.activeElement.value;
+    if (typing) whenTranslated(true, refresh); else refresh();
+  }, 3500);
+}
+function originalToggle(refresh) {
+  return h("button", { type: "button", class: "link", onclick: () => {
+    showOriginal = !showOriginal; sessionStorage.setItem("showOriginal", showOriginal ? "1" : "0"); refresh();
+  } }, showOriginal ? "Übersetzung anzeigen" : "Originaltext anzeigen");
+}
+const originalParam = () => (showOriginal ? "original=1" : "");
+function safeUrl(url) { return /^https?:\/\//i.test(url || "") ? url : null; }
+function extLink(url, text) {
+  const safe = safeUrl(url);
+  return safe ? h("a", { href: safe, target: "_blank", rel: "noopener noreferrer" }, text || url) : h("span", {}, text || url);
+}
+
+// ---------- navigation: areas in the header, sections in the rail (as in JSCAN) ----------
+const $account = document.getElementById("account");
+const $rail = document.getElementById("rail");
+const $sections = document.getElementById("sections");
+const $toggle = document.getElementById("menu-toggle");
+const $shell = document.getElementById("shell");
+
+function sectionsFor(area) {
+  if (area === "linkedin") return Object.entries(LI_SECTIONS).map(([k, l]) => [`linkedin/${k}`, l]);
+  if (area === "court") return courtSections();
+  const s = [["radar", "Radar"]];
+  if (me.assistant) s.push(["assistent", "Assistent"]);
+  s.push(["quellen", "Quellen und Suchläufe"]);
+  if (me.role === "inhaber") s.push(["team", me.pending ? `Team · ${me.pending} Freigaben offen` : "Team"]);
+  s.push(["einstellungen", "Mein Konto"]);
+  return s;
+}
+
+function buildNav() {
+  const [path] = location.hash.slice(1).split("?");
+  const [page, sub] = path.split("/");
+  const area = page === "linkedin" ? "linkedin" : page === "court" || me.role === "kunde" ? "court" : "jscan";
+  const areas = me.role === "kunde" ? [["court", "COURT-MEMBER"]] : [["radar", "JSCAN"], ["linkedin", "LinkedIn"], ["court", "COURT-MEMBER"]];
+  // The brand text is the JSCAN area link (as on the live site); the other areas are buttons.
+  document.getElementById("brand-name").hidden = true;
+  $areas.replaceChildren(...areas.map(([id, label]) => h("a", { href: "#" + id, class: id === "radar" ? "area-home" : null,
+    "aria-current": (id === "radar" ? "jscan" : id) === area ? "page" : null }, label)));
+  $areas.hidden = false;
+
+  const logout = h("button", { type: "button" }, "Abmelden");
+  logout.addEventListener("click", async () => {
+    await api("/api/logout", { method: "POST" }).catch(() => {});
+    me = null; meta = null; location.hash = ""; route();
+  });
+  $account.replaceChildren(...[
+    me.avatar ? h("img", { class: "avatar", src: "/api/linkedin/avatar", alt: "" }) : null,
+    me.role !== "kunde" ? h("a", { class: "button", href: "#einstellungen" }, "Mein Konto") : h("span", { class: "meta" }, me.name),
+    logout].filter(Boolean));
+  $account.hidden = false;
+
+  const items = sectionsFor(area);
+  const currentKey = area === "linkedin" ? `linkedin/${sub || "uebersicht"}` : page === "projekt" ? "radar"
+    : page === "court" ? (sub ? `court/${sub}` : "court") : (page || (me.role === "kunde" ? "court" : "radar"));
+  $sections.replaceChildren(...items.map(([key, label]) => h("a", { href: "#" + key, "aria-current": key === currentKey ? "page" : null }, label)));
+  const has = items.length > 0;
+  $rail.hidden = !has; $toggle.hidden = !has;
+  $shell.classList.toggle("no-rail", !has);
+  $shell.classList.remove("menu-open");
+  const label = (items.find(([k]) => k === currentKey) || items[0] || [, ""])[1];
+  $toggle.textContent = `Menü · ${label} ☰`;
+  $toggle.setAttribute("aria-expanded", "false");
+}
+
+const $areas = document.getElementById("areas");
+$toggle.addEventListener("click", () => {
+  const open = $shell.classList.toggle("menu-open");
+  $toggle.setAttribute("aria-expanded", String(open));
+});
+
+// Language: header picker for everyone (also on the sign-in page); saved per account.
+function languagePicker() {
+  const select = h("select", { "aria-label": "Sprache", class: "lang" },
+    ...Object.entries(LANGUAGE_NAMES).map(([code, name]) => h("option", { value: code, selected: code === LANG }, name)));
+  select.addEventListener("change", () => setLanguage(select.value));
+  return select;
+}
+
+async function setLanguage(code) {
+  if (!LANGUAGE_NAMES[code]) return;
+  LANG = code;
+  document.documentElement.lang = code;
+  try { localStorage.setItem("jscan-language", code); } catch { /* private mode */ }
+  if (me) {
+    me.language = code;
+    await api("/api/me/language", { method: "PUT", body: { language: code } }).catch(() => {});
+  }
+  document.getElementById("lang-slot").replaceChildren(languagePicker());
+  if (me) buildNav();
+  await route();
+}
+
+function hideChrome() {
+  document.getElementById("brand-name").hidden = false;
+  $areas.hidden = true; $account.hidden = true; $rail.hidden = true; $toggle.hidden = true;
+  $shell.classList.add("no-rail");
+}
+
+window.addEventListener("hashchange", route);
+
+async function route() {
+  const hash = location.hash.slice(1);
+  if (hash.startsWith("einladung=")) return viewAcceptInvite(hash.slice("einladung=".length));
+  if (hash.startsWith("passwort=")) return viewAcceptInvite(hash.slice("passwort=".length), true);
+  if (!me) {
+    const state = await api("/api/me");
+    if (state.setup_needed) return viewSetup();
+    if (!state.user) return viewLogin();
+    me = { ...state.user, ai: state.ai, mail: state.mail, pending: state.pending || 0, avatar: state.avatar };
+    if (me.language && me.language !== LANG && LANGUAGE_NAMES[me.language]) {  // the account's language wins
+      LANG = me.language; document.documentElement.lang = LANG;
+      try { localStorage.setItem("jscan-language", LANG); } catch { /* private mode */ }
+      document.getElementById("lang-slot").replaceChildren(languagePicker());
+    }
+  }
+  if (!meta && me.role !== "kunde") meta = await api("/api/regions");
+  buildNav();
+  const [path, query = ""] = hash.split("?");
+  const [page, arg] = path.split("/");
+  const views = { radar: viewRadar, projekt: () => viewProject(Number(arg)), assistent: viewAssistant,
+    linkedin: () => viewLinkedIn(arg || "uebersicht", query),
+    quellen: viewSources, team: viewTeam, einstellungen: viewSettings, court: () => viewCourt(arg || "", query) };
+  const view = (me.role === "kunde" && page !== "einstellungen" ? views.court : views[page]) || viewRadar;
+  try { await view(); } catch (e) { render(h("p", { class: "notice" }, e.message)); }
+}
+
+// ---------- login / setup / invite ----------
+function viewLogin(mode = "anmelden") {
+  hideChrome();
+  const form = h("form", { class: "stack" },
+    h("label", {}, "E-Mail", h("input", { name: "email", type: "email", autocomplete: "username", required: true })),
+    h("label", {}, "Passwort", h("input", { name: "password", type: "password", autocomplete: "current-password", required: true })),
+    h("div", { class: "row" }, h("button", { class: "primary" }, "Anmelden"),
+      h("button", { type: "button", class: "link", onclick: () => viewLogin("vergessen") }, "Passwort vergessen?")));
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await act(form.querySelector("button"), async () => { await api("/api/login", { method: "POST", body: formData(form) }); me = null; await route(); });
+  });
+  const reg = h("form", { class: "stack" },
+    h("label", {}, "Name", h("input", { name: "name", autocomplete: "name", required: true })),
+    h("label", {}, "E-Mail", h("input", { name: "email", type: "email", autocomplete: "username", required: true })),
+    h("label", {}, "Passwort (mindestens 12 Zeichen)", h("input", { name: "password", type: "password", minlength: 12, autocomplete: "new-password", required: true })),
+    h("label", {}, "Deine Region", h("select", { name: "region", required: true }, h("option", { value: "" }, "Bitte wählen"),
+      ...REGION_KEYS.map((k) => h("option", { value: k }, regionName(k))))),
+    h("input", { type: "hidden", name: "language", value: LANG }),
+    h("p", { class: "meta" }, "Nach der Registrierung prüft der Inhaber deinen Zugang. Du bekommst eine E-Mail, sobald er freigegeben ist."),
+    h("button", { class: "primary" }, "Registrieren"));
+  const done = h("p", { role: "status", class: "card ai-out", hidden: true });
+  reg.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const r = await act(reg.querySelector("button"), () => api("/api/register", { method: "POST", body: formData(reg) }));
+    if (r) { reg.hidden = true; done.hidden = false; done.textContent = r.message; }
+  });
+  const forgot = h("form", { class: "stack" },
+    h("p", { class: "meta" }, "Gib die E-Mail-Adresse deines Kontos ein. Du bekommst einen Link, mit dem du ein neues Passwort festlegst."),
+    h("label", {}, "E-Mail", h("input", { name: "email", type: "email", autocomplete: "username", required: true })),
+    h("div", { class: "row" }, h("button", { class: "primary" }, "Link anfordern"),
+      h("button", { type: "button", class: "link", onclick: () => viewLogin("anmelden") }, "Zurück zur Anmeldung")));
+  const forgotDone = h("p", { role: "status", class: "card ai-out", hidden: true });
+  forgot.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const r = await act(forgot.querySelector("button"), () => api("/api/password/forgot", { method: "POST", body: formData(forgot) }));
+    if (r) { forgot.hidden = true; forgotDone.hidden = false; forgotDone.textContent = r.message; }
+  });
+  const switcher = h("div", { class: "row" }, ...[["anmelden", "Anmelden"], ["registrieren", "Registrieren"]].map(([key, label]) =>
+    h("button", { type: "button", class: key === mode ? "danger" : "", "aria-pressed": key === mode ? "true" : "false",
+      onclick: () => viewLogin(key) }, label)));
+  render(h("div", { class: "center" }, h("h1", {}, "JSCAN"),
+    portal("Junckers · JSCAN", mode === "vergessen" ? "Passwort zurücksetzen" : "Dein Zugang zu Projekten und Kontakten",
+      mode === "vergessen" ? h("div", {}, forgot, forgotDone) : switcher, mode === "anmelden" ? form : mode === "registrieren" ? h("div", {}, reg, done) : null),
+    h("div", { class: "portal portal-dark" }, h("p", { class: "eyebrow" }, "Junckers · Owners Club"), h("h2", {}, "COURT-MEMBER"),
+      h("p", {}, "Dein Court. Dein Service. Dein persönlicher Court Buddy. Court Member melden sich mit derselben Maske an."))));
+}
+
+function portal(eyebrow, title, ...body) {
+  return h("div", { class: "portal" }, h("p", { class: "eyebrow" }, eyebrow), h("h2", {}, title), ...body);
+}
+
+function viewSetup() {
+  hideChrome();
+  const form = h("form", { class: "stack" },
+    h("label", {}, "Dein Name", h("input", { name: "name", required: true, autocomplete: "name" })),
+    h("label", {}, "E-Mail", h("input", { name: "email", type: "email", required: true, autocomplete: "username" })),
+    h("label", {}, "Passwort (mindestens 12 Zeichen)", h("input", { name: "password", type: "password", minlength: 12, required: true, autocomplete: "new-password" })),
+    h("button", { class: "primary" }, "Inhaberkonto anlegen"));
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await act(form.querySelector("button"), async () => { await api("/api/setup", { method: "POST", body: formData(form) }); me = null; location.hash = "einstellungen"; await route(); });
+  });
+  render(h("div", { class: "center" }, h("h1", {}, "JSCAN einrichten"),
+    portal("Junckers · JSCAN", "Inhaberkonto anlegen",
+      h("p", { class: "meta" }, "Das erste Konto ist das Inhaberkonto. Nur dieses Konto hat den persönlichen Assistenten."), form)));
+}
+
+function viewAcceptInvite(token, reset = false) {
+  hideChrome();
+  const form = h("form", { class: "stack" },
+    h("label", {}, "Neues Passwort (mindestens 12 Zeichen)", h("input", { name: "password", type: "password", minlength: 12, required: true, autocomplete: "new-password" })),
+    h("button", { class: "primary" }, "Passwort speichern"));
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await act(form.querySelector("button"), async () => {
+      await api("/api/invite/accept", { method: "POST", body: { token, password: formData(form).password } });
+      history.replaceState(null, "", location.pathname);
+      toast("Passwort gespeichert. Bitte jetzt anmelden.");
+      me = null; viewLogin();
+    });
+  });
+  render(h("div", { class: "center" }, h("h1", {}, "JSCAN"), portal("Junckers · JSCAN", reset ? "Neues Passwort festlegen" : "Einladung annehmen", form)));
+}
+
+// ---------- radar ----------
+async function viewRadar() {
+  const saved = JSON.parse(sessionStorage.getItem("radarFilter") || "{}");
+  const q = h("input", { type: "search", placeholder: "Suche: Titel, Ort, Bauherr …", value: saved.q || "" });
+  const group = h("select", {}, h("option", { value: "" }, "Alle Regionen"),
+    ...Object.keys(meta.groups).map((g) => h("option", { value: g }, g)));
+  const land = h("select", {}, h("option", { value: "" }, "Alle Länder"),
+    ...Object.keys(meta.countries).map((c) => h("option", { value: c }, country(c))));
+  const status = h("select", {}, h("option", { value: "" }, "Alle offenen"),
+    ...meta.statuses.map((s) => h("option", { value: s }, STATUS_LABEL[s] || s)));
+  const rel = h("select", {}, h("option", { value: "0" }, "Jede Relevanz"), h("option", { value: "50" }, "Relevanz ab 50"), h("option", { value: "70" }, "Relevanz ab 70"));
+  group.value = saved.group || ""; land.value = saved.country || ""; status.value = saved.status || ""; rel.value = saved.rel || "0";
+  const list = h("div", { class: "list" });
+  const count = h("p", { class: "meta" });
+
+  async function load() {
+    const f = { q: q.value, group: group.value, country: land.value, status: status.value, rel: rel.value };
+    sessionStorage.setItem("radarFilter", JSON.stringify(f));
+    const params = new URLSearchParams({ q: f.q, group: f.group, country: f.country, status: f.status, min_relevance: f.rel });
+    if (showOriginal) params.set("original", "1");
+    const rows = await api("/api/projects?" + params);
+    whenTranslated(rows.some((p) => p.translating), load);
+    count.textContent = `${rows.length} Projekte`;
+    list.replaceChildren(...(rows.length ? rows.map((p) => h("a", { class: "item", href: `#projekt/${p.id}` },
+      h("strong", {}, p.title),
+      h("span", {}, statusPill(p.status)),
+      h("span", { class: "meta" }, [country(p.country), p.region, p.city].filter(Boolean).join(" · "),
+        " · ", KIND_LABEL[p.kind] || p.kind || "", p.stage ? ` · Stand: ${p.stage}` : ""),
+      h("span", { class: "meta" }, relevancePill(p.relevance), ` ${p.sources} Quellen · gesehen ${fmtDate(p.last_seen)}`),
+      p.assignee ? h("span", { class: "meta" }, `Bearbeitet von ${p.assignee}`) : null,
+    )) : [h("p", { class: "empty" }, "Keine Projekte für diese Auswahl. Unter „Quellen“ kann eine Suche gestartet werden.")]));
+  }
+  let timer;
+  q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(load, 300); });
+  for (const s of [group, land, status, rel]) s.addEventListener("change", load);
+
+  const addForm = h("form", { class: "card stack", hidden: true },
+    h("h3", {}, "Projekt von Hand erfassen"),
+    h("label", {}, "Titel", h("input", { name: "title", required: true })),
+    h("label", {}, "Land", h("select", { name: "country", required: true }, ...Object.keys(meta.countries).map((c) => h("option", { value: c }, country(c))))),
+    h("label", {}, "Ort", h("input", { name: "city" })),
+    h("label", {}, "Quelle (Link)", h("input", { name: "url", type: "url", placeholder: "https://…" })),
+    h("label", {}, "Kurzbeschreibung", h("textarea", { name: "summary" })),
+    h("div", { class: "row" }, h("button", { class: "primary" }, "Speichern")));
+  addForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const r = await act(addForm.querySelector("button"), () => api("/api/projects", { method: "POST", body: formData(addForm) }));
+    if (r) location.hash = `projekt/${r.id}`;
+  });
+  const addBtn = h("button", { onclick: () => { addForm.hidden = !addForm.hidden; } }, "+ Projekt erfassen");
+  const metrics = h("div", { class: "metrics" });
+  (async () => {
+    const all = await api("/api/projects");
+    const tiles = [["#radar", "Radarprojekte", all.length],
+      ["#radar", "Neu in 7 Tagen", all.filter((p) => p.first_seen > Date.now() / 1000 - 7 * 864e2).length]];
+    if (me.role === "inhaber" && me.pending) tiles.push(["#team", "Registrierungen zur Freigabe", me.pending]);
+    if (me.assistant) {
+      const inbox = await api("/api/assistant/inbox");
+      const today = new Date().toISOString().slice(0, 10);
+      tiles.push(["#assistent", "Entwürfe zur Freigabe", inbox.drafts.length],
+        ["#assistent", "Nachfassen fällig", inbox.followups.filter((f) => f.followup_at <= today).length]);
+    }
+    metrics.replaceChildren(...tiles.map(([href, label, n]) => h("a", { href }, h("span", {}, label), h("strong", {}, n))));
+  })().catch(() => {});
+  render(h("h1", {}, "JSCAN"), metrics, h("div", { class: "filters" }, q, group, land, status, rel),
+    h("div", { class: "row" }, count, addBtn, originalToggle(viewRadar)), addForm, list);
+  await load();
+}
+
+// ---------- project ----------
+async function viewProject(id) {
+  const p = await api(`/api/projects/${id}?${originalParam()}`);
+  const facts = [["Land", country(p.country)], ["Region", p.region], ["Ort", p.city], ["Art", KIND_LABEL[p.kind] || p.kind],
+    ["Stand", p.stage], ["Bauherr", p.client_org], ["Architekt", p.architect], ["Größe", p.size], ["Kosten", p.budget],
+    ["Termine", p.timeline], ["Erstmals gefunden", fmtDate(p.first_seen)], ["Zuletzt bestätigt", fmtDate(p.last_seen)]]
+    .filter(([, v]) => v);
+  const overview = h("div", {},
+    p.summary ? h("p", {}, p.summary) : null,
+    h("dl", {}, ...facts.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)])),
+    h("h2", {}, "Quellen"),
+    h("ul", {}, ...p.sources.map((s) => h("li", {}, extLink(s.url, s.title || s.url), h("span", { class: "meta" }, ` · ${s.via} · ${fmtDate(s.seen)}`)))),
+    notesBlock(p));
+
+  const header = h("div", {},
+    h("p", { class: "meta" }, h("a", { href: "#radar" }, "← Radar")),
+    h("h1", {}, p.title),
+    h("div", { class: "row" }, statusPill(p.status), relevancePill(p.relevance),
+      p.translating ? h("span", { class: "meta" }, "Übersetzung wird erstellt …") : null, originalToggle(() => viewProject(id)),
+      p.followup_at ? h("span", { class: "pill warn" }, `Nachfassen ab ${isoToDe(p.followup_at)}`) : null,
+      p.assignee ? h("span", { class: "pill ok" }, `Bearbeitet von ${p.assignee}`) : null),
+    await ownershipBar(p));
+
+  if (!p.can_work) { render(header, overview); return whenTranslated(p.translating, () => viewProject(id)); }
+
+  const panes = { "Überblick": overview, "Assistent": assistantPane(p), "Entwürfe": draftsPane(p) };
+  const body = h("div");
+  const tabs = h("div", { class: "tabs", role: "tablist" }, ...Object.keys(panes).map((name) =>
+    h("button", { role: "tab", onclick: (e) => select(name, e.currentTarget) }, name)));
+  function select(name, btn) {
+    tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", b === btn ? "true" : "false"));
+    body.replaceChildren(panes[name]);
+    sessionStorage.setItem("projectTab", name);
+  }
+  render(header, tabs, body);
+  const wanted = sessionStorage.getItem("projectTab") || "Überblick";
+  const idx = Math.max(0, Object.keys(panes).indexOf(wanted));
+  select(Object.keys(panes)[idx], tabs.children[idx]);
+  whenTranslated(p.translating, () => viewProject(id));
+  if (p.job === "läuft") pollTimer = setInterval(async () => {
+    const fresh = await api(`/api/projects/${id}?${originalParam()}`);
+    if (fresh.job !== "läuft") { clearInterval(pollTimer); if (fresh.job.startsWith("Fehler")) toast(fresh.job); viewProject(id); }
+  }, 5000);
+}
+
+// Who works the project with an assistant: take over, give back, or (owner) assign.
+async function ownershipBar(p) {
+  const reload = () => viewProject(p.id);
+  const items = [];
+  if (p.can_claim) items.push(h("button", { class: "primary", onclick: (e) => act(e.currentTarget, async () => {
+    await api(`/api/projects/${p.id}/claim`, { method: "POST" }); reload(); }, "Du bearbeitest jetzt dieses Projekt.") }, "Projekt übernehmen"));
+  if (p.can_work && p.assigned_to === me.id && me.role !== "inhaber") items.push(h("button", { onclick: (e) => act(e.currentTarget, async () => {
+    await api(`/api/projects/${p.id}/release`, { method: "POST" }); reload(); }) }, "Projekt abgeben"));
+  if (me.role === "inhaber") {
+    const users = (await api("/api/users")).filter((u) => u.approved && u.active && (u.role === "inhaber" || (u.role === "kollege" && u.assistant)));
+    const select = h("select", {}, h("option", { value: "" }, "Niemand (du als Inhaber)"),
+      ...users.filter((u) => u.role !== "inhaber").map((u) => h("option", { value: u.id, selected: u.id === p.assigned_to }, u.name)));
+    select.addEventListener("change", () => act(select, async () => {
+      await api(`/api/projects/${p.id}/assign`, { method: "POST", body: { user_id: select.value ? Number(select.value) : null } }); reload();
+    }, "Zuständigkeit gespeichert."));
+    items.push(h("label", {}, "Bearbeitet mit Assistent von", select));
+  }
+  return items.length ? h("div", { class: "row" }, ...items) : null;
+}
+
+function notesBlock(p) {
+  const form = h("form", { class: "stack" }, h("textarea", { name: "text", placeholder: "Notiz für das Team …", required: true }),
+    h("div", { class: "row" }, h("button", {}, "Notiz speichern")));
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await act(form.querySelector("button"), async () => { await api(`/api/projects/${p.id}/notes`, { method: "POST", body: formData(form) }); viewProject(p.id); });
+  });
+  return h("div", {}, h("h2", {}, "Notizen"), form,
+    ...p.notes.map((n) => h("div", { class: "card" }, h("div", { class: "meta" }, `${n.author} · ${fmtDateTime(n.created)}`), h("dd", {}, n.text))));
+}
+
+function assistantPane(p) {
+  const d = p.dossier;
+  const running = p.job === "läuft";
+  const verifyBtn = h("button", { class: "primary", disabled: running || !me.ai },
+    running ? "Assistent arbeitet …" : d ? "Neu prüfen" : "Prüfen und Strategie entwickeln");
+  verifyBtn.addEventListener("click", () => act(verifyBtn, async () => {
+    await api(`/api/projects/${p.id}/assistant/pruefen`, { method: "POST" }); viewProject(p.id);
+  }, "Der Assistent recherchiert. Das dauert einige Minuten."));
+
+  const handoff = handoffBlock(p);
+  const out = [h("div", { class: "row" }, verifyBtn,
+    !me.ai ? h("span", { class: "meta" }, me.role === "inhaber" ? "Erst unter Einstellungen den API-Schlüssel hinterlegen." : "Der Inhaber muss noch den API-Schlüssel hinterlegen.") : null,
+    p.job && p.job.startsWith("Fehler") ? h("span", { class: "pill hot" }, p.job) : null)];
+  if (!d) {
+    out.push(h("p", { class: "empty" }, "Noch kein Dossier. Der Assistent prüft das Projekt, sucht die Entscheider und schlägt eine Kontaktstrategie mit Entwürfen vor."));
+    out.push(handoff);
+    return h("div", {}, ...out);
+  }
+  out.push(
+    h("p", { class: "meta" }, `Dossier vom ${fmtDateTime(d.updated)}`),
+    h("div", { class: "card" }, h("div", { class: "row" },
+      h("span", { class: "pill " + (d.verified ? "ok" : "warn") }, d.verified ? "Belegt" : "Nicht belegt"),
+      h("span", { class: "pill" }, `Sicherheit ${d.confidence} %`)), h("p", {}, d.verification_note)),
+    h("h2", {}, "Strategie"), h("p", {}, d.strategy_summary),
+    h("ol", { class: "steps" }, ...d.steps.sort((a, b) => a.order - b.order).map((s) =>
+      h("li", {}, h("strong", {}, `${s.when}: ${s.who}`), h("span", { class: "meta" }, ` (${s.channel})`), h("div", {}, s.action)))),
+    h("h2", {}, "Entscheider"),
+    d.decision_makers.length ? h("div", { class: "grid2" }, ...d.decision_makers.map((m) => h("div", { class: "card" },
+      h("strong", {}, m.name || m.role), h("div", { class: "meta" }, [m.role, m.organisation].filter(Boolean).join(" · ")),
+      m.email ? h("div", {}, h("a", { href: `mailto:${m.email}` }, m.email)) : null,
+      m.phone ? h("div", {}, h("a", { href: `tel:${m.phone.replace(/[^+\d]/g, "")}` }, m.phone)) : null,
+      h("p", {}, m.why), h("div", { class: "meta" }, "Quelle: ", extLink(m.source_url))))) : h("p", { class: "empty" }, "Keine öffentlich belegten Entscheider gefunden."),
+    h("h2", {}, "Analyse"),
+    h("dl", {}, h("dt", {}, "Passung"), h("dd", {}, d.analysis.fit), h("dt", {}, "Umfang"), h("dd", {}, d.analysis.opportunity),
+      h("dt", {}, "Entscheidung"), h("dd", {}, d.analysis.decision_timing), h("dt", {}, "Risiken"), h("dd", {}, d.analysis.risks)),
+    d.analysis.open_questions.length ? h("div", {}, h("h3", {}, "Offene Fragen"), h("ul", {}, ...d.analysis.open_questions.map((q) => h("li", {}, q)))) : null,
+    handoff);
+  return h("div", {}, ...out);
+}
+
+function handoffBlock(p) {
+  const termin = h("button", {}, "Termin vereinbart – ich übernehme");
+  termin.addEventListener("click", () => act(termin, async () => {
+    await api(`/api/projects/${p.id}/handoff`, { method: "POST", body: { action: "termin" } }); viewProject(p.id);
+  }, "Projekt liegt jetzt bei dir."));
+  const inDays = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const form = h("form", { class: "stack" },
+    h("label", {}, "Nachfassen ab", h("input", { type: "date", name: "date", value: p.followup_at || inDays, required: true })),
+    h("label", {}, "Übergabenotiz für den Assistenten (Gesprächsergebnis, Absprachen)", h("textarea", { name: "note" })),
+    h("div", { class: "row" }, h("button", { class: "primary" }, "Zurück an den Assistenten"),
+      p.status === "nachfassen" && me.ai ? h("button", { type: "button", onclick: (e) => act(e.currentTarget, async () => {
+        await api(`/api/projects/${p.id}/assistant/nachfassen`, { method: "POST" }); viewProject(p.id);
+      }, "Nachfass-Entwurf wird erstellt.") }, "Jetzt nachfassen") : null));
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await act(form.querySelector("button"), async () => {
+      await api(`/api/projects/${p.id}/handoff`, { method: "POST", body: { action: "zurueck", ...formData(form) } }); viewProject(p.id);
+    }, "Der Assistent fasst zum Datum nach.");
+  });
+  const statusSel = h("select", {}, ...meta.statuses.map((s) => h("option", { value: s, selected: s === p.status }, STATUS_LABEL[s])));
+  statusSel.addEventListener("change", () => act(statusSel, async () => {
+    await api(`/api/projects/${p.id}/status`, { method: "POST", body: { status: statusSel.value } }); viewProject(p.id);
+  }, "Status geändert."));
+  return h("div", {}, h("h2", {}, "Übergabe"), h("div", { class: "row" }, termin, h("label", {}, "Status", statusSel)), form);
+}
+
+function draftsPane(p) {
+  if (!p.drafts.length) return h("p", { class: "empty" }, "Noch keine Entwürfe. Der Assistent legt sie beim Prüfen und Nachfassen an.");
+  return h("div", {}, ...p.drafts.map((d) => draftCard(d, () => viewProject(p.id))));
+}
+
+// E-mails are never sent by the server: they open as a new message in the mail app the
+// browser uses (Outlook or the default mail program); the person checks the sender and sends.
+const MAILTO_LIMIT = 1800; // longer mailto links are cut off by some mail programs
+async function openInMail(to, subject, body) {
+  const enc = (v) => encodeURIComponent(v || "").replace(/%0A/g, "%0D%0A");
+  const address = (to || "").replace(/[\s,;?&]/g, "");
+  let url = `mailto:${address}?subject=${enc(subject)}&body=${enc(body)}`;
+  if (url.length > MAILTO_LIMIT) {
+    await navigator.clipboard.writeText(body).catch(() => {});
+    url = `mailto:${address}?subject=${enc(subject)}`;
+    toast("Der Text ist lang und liegt in der Zwischenablage – bitte in die neue E-Mail einfügen.");
+  } else {
+    toast("Die E-Mail ist in deinem Mailprogramm geöffnet. Absender prüfen und dort senden.");
+  }
+  window.location.href = url;
+}
+
+function draftCard(d, reload, withProject = false) {
+  const open = d.status === "entwurf";
+  const recipient = h("input", { value: d.recipient, placeholder: "E-Mail-Adresse", disabled: !open, type: "email" });
+  const subject = h("input", { value: d.subject, placeholder: "Betreff", disabled: !open });
+  const body = h("textarea", { disabled: !open }); body.value = d.body;
+  const save = () => api(`/api/drafts/${d.id}`, { method: "PATCH", body: { recipient: recipient.value, subject: subject.value, body: body.value } });
+  const buttons = [];
+  if (open && d.channel === "email") {
+    const mail = h("button", { class: "primary" }, "In Outlook / E-Mail-App öffnen");
+    mail.addEventListener("click", () => act(mail, async () => {
+      await save();
+      await openInMail(recipient.value, subject.value, body.value);
+    }));
+    buttons.push(mail);
+  }
+  if (open) {
+    buttons.push(h("button", { onclick: (e) => act(e.currentTarget, save, "Gespeichert.") }, "Speichern"));
+    buttons.push(h("button", { onclick: (e) => act(e.currentTarget, async () => { await navigator.clipboard.writeText(body.value); }, "Text kopiert.") }, "Kopieren"));
+    buttons.push(h("button", { onclick: (e) => act(e.currentTarget, async () => { await save(); await api(`/api/drafts/${d.id}/erledigt`, { method: "POST" }); reload(); }, "Als erledigt markiert.") },
+      d.channel === "email" ? "Als gesendet markieren" : "Erledigt"));
+    buttons.push(h("button", { class: "danger", onclick: (e) => act(e.currentTarget, async () => { await api(`/api/drafts/${d.id}/verwerfen`, { method: "POST" }); reload(); }, "Verworfen.") }, "Verwerfen"));
+  }
+  return h("div", { class: "card" },
+    h("div", { class: "row" }, h("span", { class: "pill" }, d.purpose === "nachfassen" ? "Nachfassen" : "Erstkontakt"),
+      h("span", { class: "pill" }, d.channel), d.suggested_date ? h("span", { class: "meta" }, `empfohlen am ${isoToDe(d.suggested_date)}`) : null,
+      h("span", { class: "pill " + (d.status === "gesendet" ? "ok" : "") }, d.status)),
+    withProject ? h("p", {}, h("a", { href: `#projekt/${d.project_id}` }, d.project_title)) : null,
+    d.channel === "email" ? h("div", { class: "stack" }, recipient, subject) : null,
+    h("p", {}), body, h("div", { class: "row" }, ...buttons));
+}
+
+// ---------- assistant inbox ----------
+async function viewAssistant() {
+  const data = await api("/api/assistant/inbox");
+  const list = (rows, fn, empty) => rows.length ? h("div", { class: "list" }, ...rows.map(fn)) : h("p", { class: "empty" }, empty);
+  const projectLink = (p, extra) => h("a", { class: "item", href: `#projekt/${p.id}` }, h("strong", {}, p.title),
+    h("span", { class: "meta" }, extra || ""), h("span", { class: "meta" }, [country(p.country), p.city].filter(Boolean).join(" · ")));
+  render(
+    h("h1", {}, "Dein Assistent"),
+    !me.ai ? h("p", { class: "notice" }, me.role === "inhaber" ? "Noch kein Anthropic-API-Schlüssel hinterlegt – siehe Einstellungen." : "Der Inhaber muss noch den API-Schlüssel hinterlegen.") : null,
+    h("p", { class: "meta" }, "E-Mail-Entwürfe öffnest du mit einem Klick in Outlook oder deinem Mailprogramm und sendest sie dort. Danach „Als gesendet markieren“."),
+    h("h2", {}, `Freizugebende Entwürfe (${data.drafts.length})`),
+    data.drafts.length ? h("div", {}, ...data.drafts.map((d) => draftCard(d, viewAssistant, true))) : h("p", { class: "empty" }, "Keine offenen Entwürfe."),
+    h("h2", {}, "Termine – liegen bei dir"),
+    list(data.appointments, (p) => projectLink(p, `seit ${fmtDate(p.updated)}`), "Keine."),
+    h("h2", {}, "Nachfassen geplant"),
+    list(data.followups, (p) => projectLink(p, `ab ${isoToDe(p.followup_at)}`), "Keine."),
+    h("h2", {}, "Noch nicht geprüft (höchste Relevanz zuerst)"),
+    list(data.unchecked, (p) => projectLink(p, `Relevanz ${p.relevance}`), "Alles geprüft."),
+    me.role !== "inhaber" ? h("h2", {}, "Offene Projekte in deiner Region – zum Übernehmen") : null,
+    me.role !== "inhaber" ? list(data.open, (p) => projectLink(p, `Relevanz ${p.relevance}`), "Keine offenen Projekte.") : null);
+  whenTranslated(data.translating, viewAssistant);
+}
+
+// ---------- sources ----------
+async function viewSources() {
+  const [runs, feeds] = await Promise.all([api("/api/runs"), api("/api/feeds")]);
+  const isOwner = me.role === "inhaber";
+  const parts = [h("h1", {}, "Quellen und Suchläufe")];
+  const modeLabel = (m) => runs.modes[m] || m;
+
+  // automatic schedule and weekend progress
+  const done = runs.coverage.filter((c) => c.last_run > Date.now() / 1000 - 7 * 864e2).length;
+  parts.push(h("div", { class: "card" }, h("h2", {}, "Automatischer Ablauf"),
+    h("ul", {},
+      h("li", {}, `Wochenende (ab Samstag nachts): Websuche über alle Regionen – ${runs.weekend_modes.map((m) => tr(modeLabel(m))).join(", ")}`),
+      h("li", {}, "Jede Nacht: Vergabeportale (TED, simap.ch, PNCP, SECOP II), danach Prüfung und Nachfassen durch den Assistenten"),
+      h("li", {}, "Alle zwei Stunden: Google Alerts"),
+      runs.digest.hour >= 0 ? h("li", {}, `Montag ${runs.digest.hour}:00 Uhr: E-Mail mit den neuen Projekten (Relevanz ab ${runs.digest.min_relevance}) an alle mit Radar-Zugang – jeweils nur ihre Regionen`) : null),
+    h("p", { class: "meta" }, `Websuche der letzten 7 Tage: ${done} von ${runs.coverage.length} Suchaufträgen erledigt.`)));
+
+  // portals
+  const portalBtn = isOwner ? h("button", { disabled: runs.jobs.portale === "läuft" }, runs.jobs.portale === "läuft" ? "Portale werden abgefragt …" : "Portale jetzt abfragen") : null;
+  if (portalBtn) portalBtn.addEventListener("click", () => act(portalBtn, async () => { await api("/api/portals/run", { method: "POST" }); viewSources(); }, "Portale werden abgefragt."));
+  parts.push(h("div", { class: "card" }, h("h2", {}, "Vergabeportale"),
+    h("p", { class: "meta" }, "Öffentliche Bekanntmachungen mit Bezug zu Sporthallen werden abgeholt und von Claude bewertet; passende werden zu Projekten."),
+    h("div", { class: "scroll" }, h("table", {},
+      h("tr", {}, h("th", {}, "Portal"), h("th", {}, "Meldungen"), h("th", {}, "übernommen"), h("th", {}, "offen"), h("th", {}, "zuletzt")),
+      ...runs.portals.map((p) => h("tr", {}, h("td", {}, p.label, p.error ? h("div", { class: "meta" }, p.error) : null),
+        h("td", {}, p.total), h("td", {}, p.taken), h("td", {}, p.waiting), h("td", {}, p.polled ? fmtDateTime(p.polled) : "–"))))),
+    portalBtn ? h("div", { class: "row" }, portalBtn) : null));
+
+  if (isOwner) {
+    const countries = h("select", { multiple: true, size: 8 }, ...Object.entries(meta.groups).map(([g, codes]) =>
+      h("optgroup", { label: g }, ...codes.map((c) => h("option", { value: c }, country(c))))));
+    const modes = h("div", { class: "row checks" }, ...Object.entries(runs.modes).map(([k, l]) =>
+      h("label", { class: "check" }, h("input", { type: "checkbox", value: k, checked: true }), l)));
+    const slots = h("input", { type: "number", min: 1, max: 30, value: 3 });
+    const go = h("button", { class: "primary", disabled: !me.ai || runs.jobs.suche === "läuft" },
+      runs.jobs.suche === "läuft" ? "Suche läuft …" : "Suche starten");
+    go.addEventListener("click", () => act(go, async () => {
+      const chosen = [...countries.selectedOptions].map((o) => o.value);
+      const r = await api("/api/search/run", { method: "POST", body: { countries: chosen, slots: Number(slots.value), modes: checkedRegions(modes) } });
+      toast(`Gestartet: ${r.started.join(", ")}`); viewSources();
+    }));
+    parts.push(h("div", { class: "card" }, h("h2", {}, "Websuche jetzt starten"),
+      h("p", { class: "meta" }, "Ohne Länderauswahl werden die Suchaufträge genommen, die am längsten warten."),
+      h("div", {}, h("p", { class: "meta" }, "Blickwinkel"), modes),
+      h("div", { class: "row" }, h("label", {}, "Länder (Mehrfachauswahl)", countries), h("label", {}, "Anzahl Suchaufträge", slots), go)));
+
+    const digestBtn = h("button", {}, "Wochenmail jetzt senden");
+    digestBtn.addEventListener("click", () => {
+      if (confirm("Die Wochenmail mit allen neuen Projekten seit der letzten Mail jetzt an alle verschicken?"))
+        act(digestBtn, async () => { const r = await api("/api/digest/send", { method: "POST" }); toast(`Wochenmail an ${r.queued} Personen.`); });
+    });
+    parts.push(h("div", { class: "card" }, h("h2", {}, "Wochenmail"),
+      !me.mail ? h("p", { class: "notice" }, "Der Server-Mailversand ist nicht eingerichtet: Die Wochenmail wird erst verschickt, wenn SMTP in der .env eingetragen ist.") : null,
+      h("p", { class: "meta" }, "Jede Person bekommt nur die Projekte ihrer Regionen und kann die Mail unter „Mein Konto“ abbestellen."), digestBtn));
+
+    const alertsBtn = h("button", { disabled: runs.jobs.alerts === "läuft" }, "Alerts jetzt abrufen");
+    alertsBtn.addEventListener("click", () => act(alertsBtn, async () => { await api("/api/alerts/run", { method: "POST" }); viewSources(); }, "Alerts werden abgerufen."));
+    const feedForm = h("form", { class: "stack" },
+      h("label", {}, "Name", h("input", { name: "label", placeholder: "z. B. Dreifeldhalle Neubau" })),
+      h("label", {}, "RSS-Feed-Adresse aus Google Alerts", h("input", { name: "url", type: "url", required: true, placeholder: "https://www.google.com/alerts/feeds/…" })),
+      h("div", { class: "row" }, h("button", { class: "primary" }, "Feed hinzufügen"), alertsBtn));
+    feedForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await act(feedForm.querySelector("button"), async () => { await api("/api/feeds", { method: "POST", body: formData(feedForm) }); viewSources(); }, "Feed gespeichert.");
+    });
+    parts.push(h("div", { class: "card" }, h("h2", {}, "Google Alerts"),
+      h("p", { class: "meta" }, "In Google Alerts beim Anlegen unter „Optionen anzeigen“ → „Zustellung an“ den Punkt „RSS-Feed“ wählen. Danach das RSS-Symbol neben dem Alert anklicken und die Adresse hier einfügen. Alle zwei Stunden werden neue Meldungen abgeholt und von Claude bewertet."),
+      feedForm));
+  }
+
+  parts.push(h("h2", {}, "Alert-Feeds"), feeds.length ? h("div", { class: "scroll" }, h("table", {},
+    h("tr", {}, h("th", {}, "Name"), h("th", {}, "Meldungen"), h("th", {}, "übernommen"), h("th", {}, "zuletzt"), h("th", {}, "")),
+    ...feeds.map((f) => h("tr", {}, h("td", {}, f.label, f.last_error ? h("div", { class: "meta" }, f.last_error) : null),
+      h("td", {}, f.items), h("td", {}, f.taken), h("td", {}, fmtDateTime(f.last_polled)),
+      h("td", {}, isOwner ? h("button", { class: "danger", onclick: (e) => { if (confirm("Feed entfernen?")) act(e.currentTarget, async () => { await api(`/api/feeds/${f.id}`, { method: "DELETE" }); viewSources(); }); } }, "Entfernen") : ""))))) :
+    h("p", { class: "empty" }, "Noch keine Feeds."));
+
+  parts.push(h("h2", {}, "Letzte Läufe"), runs.runs.length ? h("div", { class: "scroll" }, h("table", {},
+    h("tr", {}, h("th", {}, "Start"), h("th", {}, "Art"), h("th", {}, "Bereich"), h("th", {}, "Treffer"), h("th", {}, "neu"), h("th", {}, "Hinweis")),
+    ...runs.runs.map((r) => h("tr", {}, h("td", {}, fmtDateTime(r.started)), h("td", {}, r.kind), h("td", {}, r.label),
+      h("td", {}, r.finished ? r.found : "läuft"), h("td", {}, r.finished ? r.created : ""), h("td", {}, r.error))))) :
+    h("p", { class: "empty" }, "Noch keine Läufe."));
+
+  // source directory per country and angle
+  const mine = Object.keys(meta.countries);
+  const listed = mine.filter((c) => runs.directory.countries[c]);
+  parts.push(h("h2", {}, "Quellenverzeichnis"),
+    h("p", { class: "meta" }, "Diese Quellen nennt JSCAN der Websuche gezielt – je Land und Blickwinkel. Für Länder ohne eigene Liste gelten die allgemeinen Quellentypen."),
+    ...listed.map((c) => h("details", { class: "card" }, h("summary", {}, country(c)),
+      ...Object.entries(runs.directory.countries[c]).map(([m, list]) => h("div", {}, h("h4", {}, modeLabel(m)),
+        h("ul", {}, ...list.map((x) => h("li", {}, x))))))),
+    h("details", { class: "card" }, h("summary", {}, "Alle anderen Länder"),
+      ...Object.entries(runs.directory.general).map(([m, list]) => h("div", {}, h("h4", {}, modeLabel(m)), h("ul", {}, ...list.map((x) => h("li", {}, x)))))));
+  render(...parts);
+  if (Object.values(runs.jobs).includes("läuft") || runs.runs.some((r) => !r.finished)) {
+    pollTimer = setInterval(async () => {
+      const fresh = await api("/api/runs");
+      if (!Object.values(fresh.jobs).includes("läuft") && !fresh.runs.some((r) => !r.finished)) { clearInterval(pollTimer); viewSources(); }
+    }, 8000);
+  }
+}
+
+// ---------- team ----------
+const REGION_KEYS = ["dach", "latam"];
+const RESET_MAIL = {
+  de: ["Neues Passwort für {area}", "Hallo {name},\n\nüber diesen persönlichen Link legst du ein neues Passwort für {area} fest (gültig 24 Stunden):\n\n{link}\n\nViele Grüße\n{me}"],
+  en: ["New password for {area}", "Hello {name},\n\nuse this personal link to set a new password for {area} (valid for 24 hours):\n\n{link}\n\nBest regards\n{me}"],
+  da: ["Ny adgangskode til {area}", "Hej {name},\n\nbrug dette personlige link til at vælge en ny adgangskode til {area} (gyldigt i 24 timer):\n\n{link}\n\nVenlig hilsen\n{me}"],
+};
+const INVITE_MAIL = {
+  de: ["Deine Einladung zu {area}", "Hallo {name},\n\nhiermit lade ich dich zu {area} ein. Über diesen persönlichen Link legst du dein Passwort fest (gültig 72 Stunden):\n\n{link}\n\nViele Grüße\n{me}"],
+  en: ["Your invitation to {area}", "Hello {name},\n\nI am inviting you to {area}. Use this personal link to set your password (valid for 72 hours):\n\n{link}\n\nBest regards\n{me}"],
+  da: ["Din invitation til {area}", "Hej {name},\n\nhermed inviterer jeg dig til {area}. Brug dette personlige link til at vælge din adgangskode (gyldigt i 72 timer):\n\n{link}\n\nVenlig hilsen\n{me}"],
+};
+
+function regionChecks(selected, onChange) {
+  return h("div", { class: "row checks" }, ...REGION_KEYS.map((key) => {
+    const box = h("input", { type: "checkbox", value: key, checked: selected.includes(key) });
+    if (onChange) box.addEventListener("change", () => onChange(box));
+    return h("label", { class: "check" }, box, regionName(key));
+  }));
+}
+const checkedRegions = (el) => [...el.querySelectorAll("input[type=checkbox][value]")].filter((b) => b.checked).map((b) => b.value);
+
+async function viewTeam(invite) {
+  const users = await api("/api/users");
+  me.pending = users.filter((u) => !u.approved).length;
+  buildNav();
+  const reload = () => viewTeam();
+  const linkBox = h("div");
+  const showLink = ({ link, name, email, role, language }, reset = false) => {
+    const area = role === "kunde" ? "COURT-MEMBER" : "JSCAN";
+    const texts = reset ? RESET_MAIL : INVITE_MAIL;
+    const [subjectT, bodyT] = texts[language] || texts.de;
+    const fill = (t) => t.replace("{area}", area).replace("{name}", name).replace("{link}", link).replace("{me}", me.name);
+    const mail = h("button", { class: "primary" }, reset ? "Link in Outlook / E-Mail-App öffnen" : "Einladung in Outlook / E-Mail-App öffnen");
+    mail.addEventListener("click", () => act(mail, () => openInMail(email, fill(subjectT), fill(bodyT))));
+    linkBox.replaceChildren(h("div", { class: "card" },
+      h("p", {}, reset ? `Link für ein neues Passwort für ${name} (24 Stunden gültig). Der Link ist persönlich – nur an diese Person senden:`
+        : `Einladungslink für ${name} (72 Stunden gültig). Der Link ist persönlich – nur an diese Person senden:`),
+      h("div", { class: "link-box" }, link),
+      h("div", { class: "row" }, mail, h("button", { onclick: (e) => act(e.currentTarget, () => navigator.clipboard.writeText(link), "Link kopiert.") }, "Link kopieren"))));
+  };
+
+  // pending registrations: confirm region and decide about the assistant, then approve
+  const pending = users.filter((u) => !u.approved);
+  const pendingBox = pending.length ? h("div", { class: "card" }, h("h2", {}, `Offene Registrierungen (${pending.length})`),
+    !me.mail ? h("p", { class: "notice" }, "Der Server-Mailversand ist nicht eingerichtet: Freigabe-Anfragen und Bestätigungen werden erst verschickt, wenn SMTP in der .env eingetragen ist.") : null,
+    ...pending.map((u) => {
+      const regions = regionChecks(u.regions.split(","));
+      const assistant = h("input", { type: "checkbox" });
+      const buddy = h("input", { type: "checkbox" });
+      return h("div", { class: "pending" },
+        h("p", {}, h("strong", {}, u.name), " · ", u.email, h("span", { class: "meta" }, ` · ${LANGUAGE_NAMES[u.language] || u.language} · ${fmtDateTime(u.created)}`)),
+        regions, h("label", { class: "check" }, assistant, "Persönlichen Assistenten freischalten"),
+        h("label", { class: "check" }, buddy, "Als Court Buddy freischalten"),
+        h("div", { class: "row" },
+          h("button", { class: "primary", onclick: (e) => act(e.currentTarget, async () => {
+            await api(`/api/users/${u.id}/approve`, { method: "POST", body: { regions: checkedRegions(regions), assistant: assistant.checked, court_buddy: buddy.checked } }); reload();
+          }, `${u.name} ist freigegeben.`) }, "Freigeben"),
+          h("button", { class: "danger", onclick: (e) => { if (confirm(`Registrierung von ${u.name} ablehnen und löschen?`)) act(e.currentTarget, async () => { await api(`/api/users/${u.id}/reject`, { method: "POST" }); reload(); }); } }, "Ablehnen")));
+    })) : null;
+
+  const rows = users.filter((u) => u.approved).map((u) => {
+    const owner = u.role === "inhaber";
+    const regions = owner ? h("span", {}, "Alle Regionen") : regionChecks(u.regions.split(","), (box) => act(box, async () => {
+      await api(`/api/users/${u.id}`, { method: "PATCH", body: { regions: checkedRegions(regions) } });
+    }, "Regionen gespeichert.").then((r) => { if (r === undefined) box.checked = !box.checked; }));
+    let assistant = h("span", {}, owner ? "ja" : "–");
+    if (u.role === "kollege") {
+      const box = h("input", { type: "checkbox", checked: !!u.assistant });
+      box.addEventListener("change", () => act(box, () => api(`/api/users/${u.id}`, { method: "PATCH", body: { assistant: box.checked } }),
+        box.checked ? "Assistent freigeschaltet." : "Assistent entzogen. Seine Projekte sind wieder offen."));
+      assistant = h("label", { class: "check" }, box, "Assistent");
+    }
+    let buddy = h("span", {}, owner ? "ja" : "–");
+    if (u.role === "kollege") {
+      const box = h("input", { type: "checkbox", checked: !!u.court_buddy });
+      box.addEventListener("change", () => act(box, () => api(`/api/users/${u.id}`, { method: "PATCH", body: { court_buddy: box.checked } }),
+        box.checked ? "Als Court Buddy freigeschaltet." : "Court Buddy entzogen. Seine Court Member liegen jetzt bei dir."));
+      buddy = h("label", { class: "check" }, box, "Court Buddy");
+    }
+    if (u.role === "kunde") return null;  // Court Members are managed under COURT-MEMBER
+    return h("tr", {}, h("td", {}, u.name, h("div", { class: "meta" }, u.email)), h("td", {}, ROLE_LABEL[u.role] || u.role),
+      h("td", {}, regions), h("td", {}, assistant), h("td", {}, buddy),
+      h("td", {}, !u.active ? "gesperrt" : u.activated ? "aktiv" : u.invite_open ? "eingeladen" : "Einladung abgelaufen"),
+      h("td", {}, owner ? "" : h("div", { class: "row" },
+        !u.activated ? h("button", { onclick: (e) => act(e.currentTarget, async () => showLink({ ...u, link: (await api(`/api/users/${u.id}/invite`, { method: "POST" })).link })) }, "Neuer Link")
+          : h("button", { onclick: (e) => act(e.currentTarget, async () => showLink({ ...u, link: (await api(`/api/users/${u.id}/invite?reset=1`, { method: "POST" })).link }, true)) }, "Passwort-Link"),
+        h("button", { class: u.active ? "danger" : "", onclick: (e) => act(e.currentTarget, async () => { await api(`/api/users/${u.id}/active`, { method: "POST", body: { active: !u.active } }); reload(); }) }, u.active ? "Sperren" : "Entsperren"))));
+  });
+
+  const inviteRegions = regionChecks(["dach"]);
+  const inviteAssistant = h("input", { type: "checkbox" });
+  const inviteBuddy = h("input", { type: "checkbox" });
+  const form = h("form", { class: "stack" },
+    h("label", {}, "Name", h("input", { name: "name", required: true })),
+    h("label", {}, "E-Mail", h("input", { name: "email", type: "email", required: true })),
+    h("input", { type: "hidden", name: "role", value: "kollege" }),
+    h("p", { class: "meta" }, "Kunden (Court Member) lädst du unter COURT-MEMBER ein – dort bekommen sie gleich ihren Court Buddy."),
+    h("label", {}, "Sprache", h("select", { name: "language" }, ...Object.entries(LANGUAGE_NAMES).map(([c, n]) => h("option", { value: c, selected: c === LANG }, n)))),
+    h("div", {}, h("p", { class: "meta" }, "Region"), inviteRegions),
+    h("label", { class: "check" }, inviteAssistant, "Persönlichen Assistenten freischalten"),
+    h("label", { class: "check" }, inviteBuddy, "Als Court Buddy freischalten"),
+    h("div", { class: "row" }, h("button", { class: "primary" }, "Einladen")));
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const values = { ...formData(form), regions: checkedRegions(inviteRegions), assistant: inviteAssistant.checked, court_buddy: inviteBuddy.checked };
+    const r = await act(form.querySelector("button.primary"), () => api("/api/users", { method: "POST", body: values }));
+    if (r) await viewTeam({ link: r.link, ...values });
+  });
+
+  render(h("h1", {}, "Team"), pendingBox, linkBox,
+    h("div", { class: "scroll" }, h("table", {},
+      h("tr", {}, h("th", {}, "Name"), h("th", {}, "Rolle"), h("th", {}, "Region"), h("th", {}, "Assistent"), h("th", {}, "Court Buddy"), h("th", {}, "Status"), h("th", {}, "")),
+      ...rows)),
+    h("h2", {}, "Neue Person einladen"), h("div", { class: "card" }, form));
+  if (invite && invite.link) showLink(invite);
+}
+
+// ---------- settings ----------
+async function viewSettings() {
+  const isOwner = me.role === "inhaber";
+  const parts = [h("h1", {}, "Mein Konto")];
+
+  const language = h("select", {}, ...Object.entries(LANGUAGE_NAMES).map(([c, n]) => h("option", { value: c, selected: c === LANG }, n)));
+  language.addEventListener("change", () => setLanguage(language.value));
+  parts.push(h("div", { class: "card" }, h("h2", {}, "Dein Konto"),
+    h("dl", {}, h("dt", {}, "Name"), h("dd", {}, me.name), h("dt", {}, "E-Mail"), h("dd", {}, me.email),
+      ...(me.role === "kunde" ? [] : [
+        h("dt", {}, "Region"), h("dd", {}, isOwner ? "Alle Regionen" : me.regions.map(regionName).join(", ")),
+        h("dt", {}, "Persönlicher Assistent"), h("dd", {}, me.assistant ? "freigeschaltet" : "nicht freigeschaltet – entscheidet der Inhaber"),
+        h("dt", {}, "Court Buddy"), h("dd", {}, me.court_buddy ? "ja" : "nein – entscheidet der Inhaber")])),
+    h("label", {}, "Sprache", language),
+    me.role !== "kunde" ? (() => {
+      const box = h("input", { type: "checkbox", checked: me.weekly_mail !== 0 && me.weekly_mail !== false });
+      box.addEventListener("change", () => act(box, async () => { await api("/api/me/weekly-mail", { method: "PUT", body: { weekly_mail: box.checked } }); me.weekly_mail = box.checked; },
+        box.checked ? "Du bekommst die Wochenmail." : "Wochenmail abbestellt."));
+      return h("label", { class: "check" }, box, "Montags eine E-Mail mit den neuen Projekten meiner Regionen");
+    })() : null));
+
+  const pwForm = h("form", { class: "stack" },
+    h("label", {}, "Aktuelles Passwort", h("input", { name: "current", type: "password", autocomplete: "current-password", required: true })),
+    h("label", {}, "Neues Passwort (mindestens 12 Zeichen)", h("input", { name: "new", type: "password", minlength: 12, autocomplete: "new-password", required: true })),
+    h("div", { class: "row" }, h("button", { class: "primary" }, "Passwort ändern")));
+  pwForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await act(pwForm.querySelector("button"), async () => { await api("/api/me/password", { method: "PUT", body: formData(pwForm) }); pwForm.reset(); }, "Passwort geändert.");
+  });
+  parts.push(h("div", { class: "card" }, h("h2", {}, "Passwort ändern"), pwForm));
+
+  if (me.assistant) {
+    const profile = await api("/api/profile");
+    const fields = [["name", "Dein Name"], ["position", "Position"], ["company", "Firma"], ["email", "E-Mail"], ["phone", "Telefon"]];
+    const profileForm = h("form", { class: "stack" },
+      ...fields.map(([k, label]) => h("label", {}, label, h("input", { name: k, value: profile[k] || "" }))),
+      h("label", {}, "Angebot und Stärken (Grundlage für Strategie und Entwürfe)", Object.assign(h("textarea", { name: "offer" }), { value: profile.offer || "" })),
+      h("label", {}, "Signatur", Object.assign(h("textarea", { name: "signature" }), { value: profile.signature || "" })),
+      h("div", { class: "row" }, h("button", { class: "primary" }, "Profil speichern")));
+    profileForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await act(profileForm.querySelector("button"), () => api("/api/profile", { method: "PUT", body: formData(profileForm) }), "Profil gespeichert.");
+    });
+    parts.push(h("div", { class: "card" }, h("h2", {}, "Absenderprofil für den Assistenten"), profileForm));
+  }
+  if (me.role !== "kunde") parts.push(h("div", { class: "card" }, h("h2", {}, "E-Mails"),
+    h("p", { class: "meta" }, "JSCAN verschickt keine E-Mails selbst. Entwürfe und Einladungen öffnen sich in Outlook bzw. dem Mailprogramm, das in deinem Browser als Standard eingerichtet ist. Dort wählst du den Absender und sendest.")));
+  if (!isOwner) return render(...parts);
+
+  const keyForm = h("form", { class: "stack" },
+    h("label", {}, "Anthropic-API-Schlüssel", h("input", { name: "key", type: "password", autocomplete: "off", placeholder: me.ai ? "hinterlegt – zum Ändern neu eingeben" : "sk-ant-…", required: true })),
+    h("div", { class: "row" }, h("button", { class: "primary" }, "Schlüssel speichern")));
+  keyForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    await act(keyForm.querySelector("button"), async () => { await api("/api/ai-key", { method: "PUT", body: formData(keyForm) }); me.ai = true; keyForm.reset(); }, "Schlüssel gespeichert.");
+  });
+  parts.push(h("div", { class: "card" }, h("h2", {}, "Claude"), h("p", { class: "meta" }, "Den Schlüssel erstellst du unter console.anthropic.com → API Keys. Er wird nur auf dem Server gespeichert."), keyForm));
+  const usage = await api("/api/usage");
+  const num = (n) => n.toLocaleString(LOCALE[LANG]);
+  parts.push(h("h2", {}, "KI-Kosten (Schätzung nach Listenpreis)"),
+    usage.length ? h("div", { class: "scroll" }, h("table", {},
+      h("tr", {}, h("th", {}, "Monat"), h("th", {}, "Zweck"), h("th", {}, "Anfragen"), h("th", {}, "Websuchen"), h("th", {}, "Tokens ein/aus"), h("th", {}, "≈ USD")),
+      ...usage.map((u) => h("tr", {}, h("td", {}, u.month), h("td", {}, u.purpose), h("td", {}, u.requests), h("td", {}, u.searches),
+        h("td", {}, `${num(u.input)} / ${num(u.output)}`), h("td", {}, u.usd.toLocaleString(LOCALE[LANG], { minimumFractionDigits: 2 })))))) :
+      h("p", { class: "empty" }, "Noch keine KI-Anfragen."));
+  render(...parts);
+}
+
+// ---------- court (next phase) ----------
+
+document.addEventListener("DOMContentLoaded", () => {  // after linkedin.js has loaded
+  document.getElementById("lang-slot").replaceChildren(languagePicker());
+  route();
+});

@@ -1,0 +1,2713 @@
+{
+  "Vorschau": {
+    "en": "Preview",
+    "da": "Forhåndsvisning"
+  },
+  "Mein Konto": {
+    "en": "My account",
+    "da": "Min konto"
+  },
+  "Abmelden": {
+    "en": "Sign out",
+    "da": "Log ud"
+  },
+  "Sprache": {
+    "en": "Language",
+    "da": "Sprog"
+  },
+  "Profilsprache": {
+    "en": "Profile language",
+    "da": "Profilsprog"
+  },
+  "Sprache speichern": {
+    "en": "Save language",
+    "da": "Gem sprog"
+  },
+  "Zugang": {
+    "en": "Access",
+    "da": "Adgang"
+  },
+  "Anmelden": {
+    "en": "Sign in",
+    "da": "Log ind"
+  },
+  "Registrieren": {
+    "en": "Register",
+    "da": "Opret konto"
+  },
+  "E-Mail-Adresse": {
+    "en": "Email address",
+    "da": "E-mailadresse"
+  },
+  "Passwort": {
+    "en": "Password",
+    "da": "Adgangskode"
+  },
+  "Passwort vergessen?": {
+    "en": "Forgot your password?",
+    "da": "Glemt din adgangskode?"
+  },
+  "Mindestens 14 Zeichen. Dein Konto wird nach der Freigabe durch Harm Siemer aktiv.": {
+    "en": "At least 14 characters. Your account becomes active once Harm Siemer approves it.",
+    "da": "Mindst 14 tegn. Din konto bliver aktiv, når Harm Siemer har godkendt den."
+  },
+  "Die Freischaltungs-E-Mail kann im Junk- oder Spam-Ordner landen. Prüfe diesen Ordner und markiere die Nachricht bei Bedarf als „Kein Spam“.": {
+    "en": "The approval email may land in your junk or spam folder. Check that folder and mark the message as “Not spam” if needed.",
+    "da": "Godkendelsesmailen kan ende i mappen Uønsket mail eller Spam. Tjek mappen, og markér om nødvendigt beskeden som „Ikke spam“."
+  },
+  "Registrierung abschicken": {
+    "en": "Submit registration",
+    "da": "Send registrering"
+  },
+  "Authenticator- oder Wiederherstellungscode": {
+    "en": "Authenticator or recovery code",
+    "da": "Kode fra godkendelsesapp eller gendannelseskode"
+  },
+  "Anmeldung abschließen": {
+    "en": "Complete sign-in",
+    "da": "Fuldfør login"
+  },
+  "Zurück zur Anmeldung": {
+    "en": "Back to sign-in",
+    "da": "Tilbage til login"
+  },
+  "Link anfordern": {
+    "en": "Request link",
+    "da": "Anmod om link"
+  },
+  "Neues Passwort": {
+    "en": "New password",
+    "da": "Ny adgangskode"
+  },
+  "Neues Passwort wiederholen": {
+    "en": "Repeat new password",
+    "da": "Gentag ny adgangskode"
+  },
+  "Neues Passwort speichern": {
+    "en": "Save new password",
+    "da": "Gem ny adgangskode"
+  },
+  "Authenticator-App": {
+    "en": "Authenticator app",
+    "da": "Godkendelsesapp"
+  },
+  "Aktuelles Passwort": {
+    "en": "Current password",
+    "da": "Nuværende adgangskode"
+  },
+  "Authenticator einrichten": {
+    "en": "Set up authenticator",
+    "da": "Konfigurer godkendelsesapp"
+  },
+  "Scanne den QR-Code mit deiner Authenticator-App oder gib den Einrichtungsschlüssel manuell ein.": {
+    "en": "Scan the QR code with your authenticator app or enter the setup key manually.",
+    "da": "Scan QR-koden med din godkendelsesapp, eller indtast opsætningsnøglen manuelt."
+  },
+  "QR-Code für den Authenticator": {
+    "en": "Authenticator QR code",
+    "da": "QR-kode til godkendelsesapp"
+  },
+  "Code aus der App": {
+    "en": "Code from the app",
+    "da": "Kode fra appen"
+  },
+  "Authenticator aktivieren": {
+    "en": "Enable authenticator",
+    "da": "Aktivér godkendelsesapp"
+  },
+  "Wiederherstellungscodes": {
+    "en": "Recovery codes",
+    "da": "Gendannelseskoder"
+  },
+  "Bewahre diese Codes sicher auf. Jeder Code kann einmal verwendet werden.": {
+    "en": "Keep these codes somewhere safe. Each code can be used once.",
+    "da": "Opbevar koderne sikkert. Hver kode kan bruges én gang."
+  },
+  "Benutzerfreigaben": {
+    "en": "User approvals",
+    "da": "Brugergodkendelser"
+  },
+  "Liste aktualisieren": {
+    "en": "Refresh list",
+    "da": "Opdater liste"
+  },
+  "OpenAI-Schlüssel für die Recherche": {
+    "en": "OpenAI key for research",
+    "da": "OpenAI-nøgle til søgning"
+  },
+  "Dein Admin-Passwort": {
+    "en": "Your admin password",
+    "da": "Din administratoradgangskode"
+  },
+  "Schlüssel speichern": {
+    "en": "Save key",
+    "da": "Gem nøgle"
+  },
+  "Übersicht": {
+    "en": "Overview",
+    "da": "Overblik"
+  },
+  "Radarprojekte": {
+    "en": "Radar projects",
+    "da": "Radarprojekter"
+  },
+  "Im CRM": {
+    "en": "In CRM",
+    "da": "I CRM"
+  },
+  "Wiedervorlagen fällig": {
+    "en": "Follow-ups due",
+    "da": "Opfølgninger forfalder"
+  },
+  "Recherche, Bericht und Excel": {
+    "en": "Research, report and Excel",
+    "da": "Søgning, rapport og Excel"
+  },
+  "Suchgebiet": {
+    "en": "Search area",
+    "da": "Søgeområde"
+  },
+  "Deutschland": {
+    "en": "Germany",
+    "da": "Tyskland"
+  },
+  "Österreich": {
+    "en": "Austria",
+    "da": "Østrig"
+  },
+  "Schweiz": {
+    "en": "Switzerland",
+    "da": "Schweiz"
+  },
+  "Breite regionale Suche": {
+    "en": "Broad regional search",
+    "da": "Bred regional søgning"
+  },
+  "Recherche starten": {
+    "en": "Start research",
+    "da": "Start søgning"
+  },
+  "Bericht öffnen": {
+    "en": "Open report",
+    "da": "Åbn rapport"
+  },
+  "Excel herunterladen": {
+    "en": "Download Excel",
+    "da": "Download Excel"
+  },
+  "JSCAN wird geladen …": {
+    "en": "Loading JSCAN …",
+    "da": "Indlæser JSCAN …"
+  },
+  "Ansicht": {
+    "en": "View",
+    "da": "Visning"
+  },
+  "Aktualisieren": {
+    "en": "Refresh",
+    "da": "Opdater"
+  },
+  "Projekte suchen": {
+    "en": "Search projects",
+    "da": "Søg efter projekter"
+  },
+  "Auswahl ins CRM übernehmen": {
+    "en": "Add selection to CRM",
+    "da": "Føj valgte projekter til CRM"
+  },
+  "Auswahl aufheben": {
+    "en": "Clear selection",
+    "da": "Ryd valg"
+  },
+  "Alle Projekte": {
+    "en": "All projects",
+    "da": "Alle projekter"
+  },
+  "E-Mail gesendet": {
+    "en": "Email sent",
+    "da": "E-mail sendt"
+  },
+  "Notiz": {
+    "en": "Note",
+    "da": "Notat"
+  },
+  "Wiedervorlage geplant": {
+    "en": "Follow-up scheduled",
+    "da": "Opfølgning planlagt"
+  },
+  "Antwort erhalten": {
+    "en": "Reply received",
+    "da": "Svar modtaget"
+  },
+  "Abgeschlossen": {
+    "en": "Closed",
+    "da": "Afsluttet"
+  },
+  "Projekt-ID": {
+    "en": "Project ID",
+    "da": "Projekt-id"
+  },
+  "Projekt": {
+    "en": "Project",
+    "da": "Projekt"
+  },
+  "Land": {
+    "en": "Country",
+    "da": "Land"
+  },
+  "Ort": {
+    "en": "City",
+    "da": "By"
+  },
+  "Standort": {
+    "en": "Site",
+    "da": "Placering"
+  },
+  "Phase": {
+    "en": "Phase",
+    "da": "Fase"
+  },
+  "Baustart": {
+    "en": "Construction start",
+    "da": "Byggestart"
+  },
+  "Sportboden": {
+    "en": "Sports flooring",
+    "da": "Sportsgulv"
+  },
+  "Relevanz für Junckers": {
+    "en": "Relevance for Junckers",
+    "da": "Relevans for Junckers"
+  },
+  "Bauherr": {
+    "en": "Project owner",
+    "da": "Bygherre"
+  },
+  "Kontakt": {
+    "en": "Contact",
+    "da": "Kontakt"
+  },
+  "Funktion": {
+    "en": "Role",
+    "da": "Rolle"
+  },
+  "E-Mail": {
+    "en": "Email",
+    "da": "E-mail"
+  },
+  "Telefon": {
+    "en": "Phone",
+    "da": "Telefon"
+  },
+  "Projektquelle": {
+    "en": "Project source",
+    "da": "Projektkilde"
+  },
+  "Kontaktquelle": {
+    "en": "Contact source",
+    "da": "Kontaktkilde"
+  },
+  "Nächster Schritt": {
+    "en": "Next step",
+    "da": "Næste skridt"
+  },
+  "Zuletzt geprüft": {
+    "en": "Last checked",
+    "da": "Senest kontrolleret"
+  },
+  "Bitte lade die Seite neu und melde dich mit dem Junckers-Konto an.": {
+    "en": "Reload the page and sign in with your Junckers account.",
+    "da": "Genindlæs siden, og log ind med din Junckers-konto."
+  },
+  "Die Anfrage ist fehlgeschlagen.": {
+    "en": "The request failed.",
+    "da": "Anmodningen mislykkedes."
+  },
+  "{count} ausgewählte Projekte ins CRM übernehmen": {
+    "en": "Add {count} selected projects to CRM",
+    "da": "Føj {count} valgte projekter til CRM"
+  },
+  "Wiedervorlage": {
+    "en": "Follow-up",
+    "da": "Opfølgning"
+  },
+  "{name} auswählen": {
+    "en": "Select {name}",
+    "da": "Vælg {name}"
+  },
+  "Keine passenden Projekte.": {
+    "en": "No matching projects.",
+    "da": "Ingen matchende projekter."
+  },
+  "Hier sind noch keine Projekte.": {
+    "en": "There are no projects here yet.",
+    "da": "Der er endnu ingen projekter her."
+  },
+  "Nachfassen entwerfen": {
+    "en": "Draft follow-up email",
+    "da": "Skriv udkast til opfølgning"
+  },
+  "Erstkontakt entwerfen": {
+    "en": "Draft introductory email",
+    "da": "Skriv udkast til første kontakt"
+  },
+  "Ins CRM übernehmen": {
+    "en": "Add to CRM",
+    "da": "Føj til CRM"
+  },
+  "Termin setzen": {
+    "en": "Set date",
+    "da": "Angiv dato"
+  },
+  "Bitte ein Datum ab heute wählen.": {
+    "en": "Choose today or a future date.",
+    "da": "Vælg dags dato eller en senere dato."
+  },
+  "Notiz speichern": {
+    "en": "Save note",
+    "da": "Gem notat"
+  },
+  "Kontaktverlauf": {
+    "en": "Contact history",
+    "da": "Kontakthistorik"
+  },
+  "Projekt und Quellen": {
+    "en": "Project and sources",
+    "da": "Projekt og kilder"
+  },
+  "Wird gespeichert …": {
+    "en": "Saving …",
+    "da": "Gemmer …"
+  },
+  "Registrierung erfasst. Sobald Harm dein Konto freigegeben hat, kannst du dich anmelden.": {
+    "en": "Registration received. You can sign in once Harm approves your account.",
+    "da": "Registreringen er modtaget. Du kan logge ind, når Harm har godkendt din konto."
+  },
+  "Wenn die Adresse zu einem freigegebenen Konto gehört, erhältst du einen Link per E-Mail.": {
+    "en": "If the address belongs to an approved account, you will receive a link by email.",
+    "da": "Hvis adressen tilhører en godkendt konto, får du et link via e-mail."
+  },
+  "Die Passwörter stimmen nicht überein.": {
+    "en": "The passwords do not match.",
+    "da": "Adgangskoderne er ikke ens."
+  },
+  "Dein neues Passwort ist gespeichert. Du kannst dich jetzt anmelden.": {
+    "en": "Your new password has been saved. You can sign in now.",
+    "da": "Din nye adgangskode er gemt. Du kan logge ind nu."
+  },
+  "Für Benachrichtigungen fehlt die SMTP-Einrichtung auf dem Server.": {
+    "en": "SMTP notifications are not configured on the server.",
+    "da": "SMTP til notifikationer er ikke konfigureret på serveren."
+  },
+  "Wartet auf Freigabe": {
+    "en": "Pending approval",
+    "da": "Afventer godkendelse"
+  },
+  "Freigegeben": {
+    "en": "Approved",
+    "da": "Godkendt"
+  },
+  "Gesperrt": {
+    "en": "Blocked",
+    "da": "Spærret"
+  },
+  "Abgelehnt": {
+    "en": "Rejected",
+    "da": "Afvist"
+  },
+  "Freigeben": {
+    "en": "Approve",
+    "da": "Godkend"
+  },
+  "Ablehnen": {
+    "en": "Reject",
+    "da": "Afvis"
+  },
+  "Sperren": {
+    "en": "Block",
+    "da": "Spær"
+  },
+  "Konto freigegeben. Die Bestätigungsmail steht zum Versand bereit.": {
+    "en": "Account approved. The confirmation email is queued.",
+    "da": "Kontoen er godkendt. Bekræftelsesmailen er sat i kø."
+  },
+  "Passwort-Link senden": {
+    "en": "Send password reset link",
+    "da": "Send link til nulstilling af adgangskode"
+  },
+  "Die Passwort-Mail steht zum Versand bereit.": {
+    "en": "The password reset email is queued.",
+    "da": "Mailen til nulstilling af adgangskode er sat i kø."
+  },
+  "Konto löschen": {
+    "en": "Delete account",
+    "da": "Slet konto"
+  },
+  "Das Konto von {name} ({email}) endgültig löschen?": {
+    "en": "Permanently delete the account for {name} ({email})?",
+    "da": "Vil du slette kontoen for {name} ({email}) permanent?"
+  },
+  "Konto gelöscht.": {
+    "en": "Account deleted.",
+    "da": "Kontoen er slettet."
+  },
+  "Es liegen noch keine Registrierungen vor.": {
+    "en": "There are no registrations yet.",
+    "da": "Der er endnu ingen registreringer."
+  },
+  "Diese Registrierung wurde bereits bearbeitet oder ist nicht verfügbar.": {
+    "en": "This registration has already been processed or is unavailable.",
+    "da": "Registreringen er allerede behandlet eller er ikke tilgængelig."
+  },
+  "Aktiv": {
+    "en": "Enabled",
+    "da": "Aktiveret"
+  },
+  "Optionaler Schutz für dein Konto": {
+    "en": "Optional protection for your account",
+    "da": "Ekstra beskyttelse af din konto"
+  },
+  "Ein Schlüssel ist hinterlegt.": {
+    "en": "A key is configured.",
+    "da": "Der er gemt en nøgle."
+  },
+  "Noch kein Schlüssel hinterlegt.": {
+    "en": "No key has been configured yet.",
+    "da": "Der er endnu ikke gemt en nøgle."
+  },
+  "Schlüssel gespeichert. Du kannst jetzt eine Recherche starten.": {
+    "en": "Key saved. You can now start research.",
+    "da": "Nøglen er gemt. Du kan nu starte en søgning."
+  },
+  "Vorschau mit Beispieldaten. Die Online-Recherche ist hier deaktiviert.": {
+    "en": "Preview with sample data. Online research is disabled here.",
+    "da": "Forhåndsvisning med eksempeldata. Onlinesøgning er slået fra her."
+  },
+  "Für die Online-Recherche fehlt der serverseitige API-Schlüssel.": {
+    "en": "The server needs an API key for online research.",
+    "da": "Serveren mangler en API-nøgle til onlinesøgning."
+  },
+  "Recherche wird vorbereitet …": {
+    "en": "Preparing research …",
+    "da": "Forbereder søgning …"
+  },
+  "Recherche läuft": {
+    "en": "Research in progress",
+    "da": "Søgning i gang"
+  },
+  "Recherche abgeschlossen.": {
+    "en": "Research complete.",
+    "da": "Søgningen er afsluttet."
+  },
+  "Recherche teilweise abgeschlossen. Details stehen im Bericht.": {
+    "en": "Research partially complete. See the report for details.",
+    "da": "Søgningen er delvist gennemført. Se rapporten for detaljer."
+  },
+  "Die Recherche konnte nicht vollständig gespeichert werden. Bitte erneut versuchen.": {
+    "en": "The full research results could not be saved. Please try again.",
+    "da": "Alle søgeresultater kunne ikke gemmes. Prøv igen."
+  },
+  "fruehe_planung": {
+    "en": "Early planning",
+    "da": "Tidlig planlægning",
+    "de": "Frühe Planung"
+  },
+  "planung": {
+    "en": "Planning",
+    "da": "Planlægning",
+    "de": "Planung"
+  },
+  "ausschreibung": {
+    "en": "Tender",
+    "da": "Udbud",
+    "de": "Ausschreibung"
+  },
+  "im_bau": {
+    "en": "Under construction",
+    "da": "Under opførelse",
+    "de": "Im Bau"
+  },
+  "eingestellt": {
+    "en": "Cancelled",
+    "da": "Annulleret",
+    "de": "Eingestellt"
+  },
+  "Zu viele Versuche. Bitte warte einige Minuten.": {
+    "en": "Too many attempts. Please wait a few minutes.",
+    "da": "For mange forsøg. Vent et par minutter."
+  },
+  "Bitte gib deinen Namen und eine gültige E-Mail-Adresse ein.": {
+    "en": "Enter your name and a valid email address.",
+    "da": "Indtast dit navn og en gyldig e-mailadresse."
+  },
+  "Das Passwort muss 14 bis 128 Zeichen lang sein.": {
+    "en": "The password must be 14 to 128 characters long.",
+    "da": "Adgangskoden skal være på 14 til 128 tegn."
+  },
+  "Es gibt bereits ein Administratorkonto.": {
+    "en": "An administrator account already exists.",
+    "da": "Der findes allerede en administratorkonto."
+  },
+  "Diese Adresse wurde bereits registriert.": {
+    "en": "This address has already been registered.",
+    "da": "Adressen er allerede registreret."
+  },
+  "Die Registrierung öffnet, sobald das Administratorkonto eingerichtet ist.": {
+    "en": "Registration opens once the administrator account is set up.",
+    "da": "Registrering åbner, når administratorkontoen er oprettet."
+  },
+  "E-Mail-Adresse oder Passwort stimmt nicht.": {
+    "en": "Incorrect email address or password.",
+    "da": "Forkert e-mailadresse eller adgangskode."
+  },
+  "Dein Konto wartet auf die Freigabe.": {
+    "en": "Your account is awaiting approval.",
+    "da": "Din konto afventer godkendelse."
+  },
+  "Dein Konto ist gesperrt.": {
+    "en": "Your account is blocked.",
+    "da": "Din konto er spærret."
+  },
+  "Der Sicherheitscode ist ungültig oder wurde schon verwendet.": {
+    "en": "The security code is invalid or has already been used.",
+    "da": "Sikkerhedskoden er ugyldig eller allerede brugt."
+  },
+  "Bitte melde dich erneut an.": {
+    "en": "Please sign in again.",
+    "da": "Log ind igen."
+  },
+  "Das Passwort stimmt nicht.": {
+    "en": "Incorrect password.",
+    "da": "Forkert adgangskode."
+  },
+  "Die Authenticator-App ist bereits eingerichtet oder die Sitzung ist abgelaufen.": {
+    "en": "The authenticator is already set up or the session has expired.",
+    "da": "Godkendelsesappen er allerede konfigureret, eller sessionen er udløbet."
+  },
+  "Starte zuerst die Einrichtung.": {
+    "en": "Start setup first.",
+    "da": "Start opsætningen først."
+  },
+  "Der Sicherheitscode stimmt nicht.": {
+    "en": "Incorrect security code.",
+    "da": "Forkert sikkerhedskode."
+  },
+  "Ungültiges Benutzerkonto.": {
+    "en": "Invalid user account.",
+    "da": "Ugyldig brugerkonto."
+  },
+  "Benutzerkonto nicht gefunden.": {
+    "en": "User account not found.",
+    "da": "Brugerkontoen blev ikke fundet."
+  },
+  "Das Konto ist nicht freigegeben oder fehlt.": {
+    "en": "The account is missing or has not been approved.",
+    "da": "Kontoen findes ikke eller er ikke godkendt."
+  },
+  "Der Link ist ungültig oder abgelaufen.": {
+    "en": "The link is invalid or has expired.",
+    "da": "Linket er ugyldigt eller udløbet."
+  },
+  "Ungültiger Benutzerstatus.": {
+    "en": "Invalid user status.",
+    "da": "Ugyldig brugerstatus."
+  },
+  "Diese Registrierung wurde bereits bearbeitet.": {
+    "en": "This registration has already been processed.",
+    "da": "Registreringen er allerede behandlet."
+  },
+  "Bitte wähle eine gültige Profilsprache.": {
+    "en": "Choose a valid profile language.",
+    "da": "Vælg et gyldigt profilsprog."
+  },
+  "Bitte am JSCAN anmelden.": {
+    "en": "Sign in to JSCAN.",
+    "da": "Log ind på JSCAN."
+  },
+  "Der Datenpfad des Webservers fehlt.": {
+    "en": "The web server data path is missing.",
+    "da": "Webserverens datasti mangler."
+  },
+  "Die Anmeldung für den Webserver ist noch nicht eingerichtet.": {
+    "en": "Web server sign-in is not set up yet.",
+    "da": "Login på webserveren er endnu ikke konfigureret."
+  },
+  "Bitte mit dem Junckers-Konto anmelden.": {
+    "en": "Sign in with your Junckers account.",
+    "da": "Log ind med din Junckers-konto."
+  },
+  "Dafür fehlt die Berechtigung.": {
+    "en": "You do not have permission to do this.",
+    "da": "Du har ikke tilladelse til dette."
+  },
+  "Ungültige Eingabe.": {
+    "en": "Invalid input.",
+    "da": "Ugyldig indtastning."
+  },
+  "Die Passwort-Mail ist derzeit nicht eingerichtet. Bitte wende dich an Harm.": {
+    "en": "Password reset email is currently unavailable. Contact Harm.",
+    "da": "Mail til nulstilling af adgangskode er ikke konfigureret. Kontakt Harm."
+  },
+  "Bitte melde dich an.": {
+    "en": "Please sign in.",
+    "da": "Log ind."
+  },
+  "Für Passwort-Mails fehlt die SMTP-Einrichtung.": {
+    "en": "SMTP is not configured for password reset emails.",
+    "da": "SMTP er ikke konfigureret til nulstilling af adgangskoder."
+  },
+  "Das Admin-Passwort stimmt nicht.": {
+    "en": "Incorrect admin password.",
+    "da": "Forkert administratoradgangskode."
+  },
+  "Bitte einen gültig formatierten OpenAI-API-Schlüssel eingeben.": {
+    "en": "Enter a correctly formatted OpenAI API key.",
+    "da": "Indtast en korrekt formateret OpenAI API-nøgle."
+  },
+  "Die Anfrage muss aus der JSCAN-Web-App kommen.": {
+    "en": "The request must come from the JSCAN web app.",
+    "da": "Anmodningen skal komme fra JSCANs webapp."
+  },
+  "JSON-Anfrage erwartet.": {
+    "en": "Expected a JSON request.",
+    "da": "Der forventes en JSON-anmodning."
+  },
+  "Ungültige Anfragegröße.": {
+    "en": "Invalid request size.",
+    "da": "Ugyldig anmodningsstørrelse."
+  },
+  "JSON-Objekt erwartet.": {
+    "en": "Expected a JSON object.",
+    "da": "Der forventes et JSON-objekt."
+  },
+  "Wähle ein bis 50 gültige Projekte aus.": {
+    "en": "Select between 1 and 50 valid projects.",
+    "da": "Vælg mellem 1 og 50 gyldige projekter."
+  },
+  "Ein Projekt fehlt im Radar.": {
+    "en": "A project is missing from the radar.",
+    "da": "Et projekt mangler i radaren."
+  },
+  "Projekt-ID fehlt oder ist ungültig.": {
+    "en": "The project ID is missing or invalid.",
+    "da": "Projekt-id mangler eller er ugyldigt."
+  },
+  "Projekt fehlt im CRM.": {
+    "en": "The project is missing from CRM.",
+    "da": "Projektet mangler i CRM."
+  },
+  "Ungültige CRM-Aktivität.": {
+    "en": "Invalid CRM activity.",
+    "da": "Ugyldig CRM-aktivitet."
+  },
+  "Die Wiedervorlage muss heute oder später liegen.": {
+    "en": "The follow-up must be today or later.",
+    "da": "Opfølgningen skal være i dag eller senere."
+  },
+  "Die Notiz ist leer.": {
+    "en": "The note is empty.",
+    "da": "Notatet er tomt."
+  },
+  "Unbekannter Eintragstyp.": {
+    "en": "Unknown record type.",
+    "da": "Ukendt posttype."
+  },
+  "Online-Recherche ist erst mit dem serverseitigen API-Schlüssel verfügbar.": {
+    "en": "Online research requires a server-side API key.",
+    "da": "Onlinesøgning kræver en API-nøgle på serveren."
+  },
+  "Wähle mindestens ein gültiges Suchgebiet.": {
+    "en": "Select at least one valid search area.",
+    "da": "Vælg mindst ét gyldigt søgeområde."
+  },
+  "Eine Recherche läuft bereits.": {
+    "en": "Research is already running.",
+    "da": "En søgning er allerede i gang."
+  },
+  "Seite nicht gefunden.": {
+    "en": "Page not found.",
+    "da": "Siden blev ikke fundet."
+  },
+  "SharePoint-Zugriff fehlt.": {
+    "en": "SharePoint access is unavailable.",
+    "da": "Der er ingen adgang til SharePoint."
+  },
+  "SharePoint hat die Anfrage abgelehnt.": {
+    "en": "SharePoint rejected the request.",
+    "da": "SharePoint afviste anmodningen."
+  },
+  "SharePoint ist gerade nicht erreichbar.": {
+    "en": "SharePoint is currently unavailable.",
+    "da": "SharePoint er ikke tilgængelig lige nu."
+  },
+  "Der gemeinsame Datenbestand ist gerade nicht erreichbar.": {
+    "en": "The shared database is currently unavailable.",
+    "da": "Den fælles database er ikke tilgængelig lige nu."
+  },
+  "Anfrage oder SharePoint-Konfiguration ungültig.": {
+    "en": "Invalid request or SharePoint configuration.",
+    "da": "Ugyldig anmodning eller SharePoint-konfiguration."
+  },
+  "Neue Registrierung bei Sposearch": {
+    "en": "New Sposearch registration",
+    "da": "Ny registrering på Sposearch"
+  },
+  "Neue Registrierung": {
+    "en": "New registration",
+    "da": "Ny registrering"
+  },
+  "Melde dich als Admin an und bestätige deine Entscheidung auf Sposearch.": {
+    "en": "Sign in as an administrator and confirm your decision on Sposearch.",
+    "da": "Log ind som administrator, og bekræft din beslutning på Sposearch."
+  },
+  "Dein Sposearch-Passwort zurücksetzen": {
+    "en": "Reset your Sposearch password",
+    "da": "Nulstil din Sposearch-adgangskode"
+  },
+  "Dein Sposearch-Konto wurde freigegeben": {
+    "en": "Your Sposearch account has been approved",
+    "da": "Din Sposearch-konto er godkendt"
+  },
+  "Hallo {name},": {
+    "en": "Hi {name},",
+    "da": "Goddag {name},"
+  },
+  "mit diesem Link kannst du innerhalb von 30 Minuten ein neues Passwort setzen:": {
+    "en": "Use this link within 30 minutes to set a new password:",
+    "da": "Brug linket inden for 30 minutter til at vælge en ny adgangskode:"
+  },
+  "Falls du das nicht angefragt hast, kannst du die Nachricht ignorieren.": {
+    "en": "If you did not request this, you can ignore this message.",
+    "da": "Hvis du ikke har anmodet om dette, kan du ignorere beskeden."
+  },
+  "dein Konto wurde freigegeben. Du kannst dich jetzt anmelden:": {
+    "en": "Your account has been approved. You can now sign in:",
+    "da": "Din konto er godkendt. Du kan logge ind nu:"
+  },
+  "Kommunen und Ratsunterlagen": {
+    "en": "Municipal sources and council records",
+    "da": "Kommunale kilder og politiske sagsakter"
+  },
+  "Lokal- und Regionalpresse": {
+    "en": "Local and regional press",
+    "da": "Lokal og regional presse"
+  },
+  "Ansprechpartner {start}–{end} von {total}": {
+    "en": "Contacts {start}–{end} of {total}",
+    "da": "Kontaktpersoner {start}–{end} af {total}"
+  },
+  "Guten Tag {name},": {
+    "en": "Hello {name},",
+    "da": "Hej {name},"
+  },
+  "Guten Tag an das Projektteam,": {
+    "en": "Hello project team,",
+    "da": "Hej projektteam,"
+  },
+  "Hallo liebes Projektteam,": {
+    "en": "Hi project team,",
+    "da": "Hej til projektgruppen,"
+  },
+  "Sportboden für „{project}“": {
+    "en": "Sports flooring for “{project}”",
+    "da": "Sportsgulv til »{project}«"
+  },
+  "Eine Frage zur Bodenauslegung bei „{project}“": {
+    "en": "A flooring design question about “{project}”",
+    "da": "Et spørgsmål om gulvløsningen til »{project}«"
+  },
+  "Hallenbetrieb und Bodenaufbau bei „{project}“": {
+    "en": "Hall use and floor construction for “{project}”",
+    "da": "Hallens brug og gulvopbygning i »{project}«"
+  },
+  "Ist der Sportboden bei „{project}“ schon Thema?": {
+    "en": "Is sports flooring on the agenda for “{project}”?",
+    "da": "Er sportsgulvet på dagsordenen for »{project}«?"
+  },
+  "Nachfrage zum Bodenaufbau bei „{project}“": {
+    "en": "Following up on floor construction for “{project}”",
+    "da": "Opfølgning på gulvopbygningen til »{project}«"
+  },
+  "Wer betreut den Sportboden bei „{project}“?": {
+    "en": "Who is responsible for flooring on “{project}”?",
+    "da": "Hvem har ansvaret for sportsgulvet til »{project}«?"
+  },
+  "bei „{project}“{place} interessiert mich, welche Nutzungen die Halle im Alltag abdecken soll. Schulsport, Vereinstraining und Veranstaltungen stellen unterschiedliche Anforderungen an den Boden.": {
+    "en": "For “{project}”{place}, I’m curious how the hall will be used day to day. School sport, club training and events each place different demands on the floor.",
+    "da": "I forbindelse med »{project}«{place} vil jeg gerne høre, hvordan hallen skal bruges i hverdagen. Skoleidræt, foreningstræning og arrangementer stiller forskellige krav til gulvet."
+  },
+  "ist bei „{project}“{place} schon klar, wie viel Aufbauhöhe für den Sportboden zur Verfügung steht? Das kann früh darüber entscheiden, welche Systeme überhaupt infrage kommen.": {
+    "en": "Has the build-up height available for the sports floor at “{project}”{place} been established yet? That can determine early on which systems are viable.",
+    "da": "Er den disponible opbygningshøjde til sportsgulvet i »{project}«{place} afklaret? Det kan tidligt afgøre, hvilke systemer der er relevante."
+  },
+  "wie soll der Sportboden bei „{project}“{place} im laufenden Betrieb funktionieren? Gerade wenn verschiedene Gruppen die Halle nutzen, lohnt es sich, Pflege und Belastung früh mitzudenken.": {
+    "en": "How does the sports floor need to perform in day-to-day use at “{project}”{place}? When different groups share a hall, it helps to consider maintenance and wear early.",
+    "da": "Hvordan skal sportsgulvet fungere i den daglige drift i »{project}«{place}? Når flere grupper deler en hal, er det værd at tænke vedligeholdelse og slid ind tidligt."
+  },
+  "ich wollte bei „{project}“{place} noch einmal nachfragen. Ist die Nutzung der Halle schon konkret genug, um über die Anforderungen an den Sportboden zu sprechen?": {
+    "en": "I wanted to check in about “{project}”{place}. Is the planned use of the hall clear enough yet to discuss flooring requirements?",
+    "da": "Jeg vil gerne følge op på »{project}«{place}. Er hallens brug afklaret nok til at tale om kravene til sportsgulvet?"
+  },
+  "ich greife meine Nachricht zu „{project}“{place} noch einmal auf. Falls der Bodenaufbau gerade geprüft wird, wäre die verfügbare Aufbauhöhe ein guter Ausgangspunkt für einen kurzen Austausch.": {
+    "en": "I’m following up on my note about “{project}”{place}. If the floor construction is under review, the available build-up height would be a good starting point for a brief conversation.",
+    "da": "Jeg følger op på min besked om »{project}«{place}. Hvis gulvopbygningen er under vurdering, kan den disponible opbygningshøjde være et godt udgangspunkt for en kort snak."
+  },
+  "ich melde mich noch einmal zur Sportbodenplanung für „{project}“{place}. Mich würde interessieren, wann der Boden im Projekt konkret besprochen wird.": {
+    "en": "I’m getting back in touch about the sports floor for “{project}”{place}. I’d be interested to know when the project team expects to discuss flooring in detail.",
+    "da": "Jeg vender tilbage om sportsgulvet til »{project}«{place}. Jeg vil gerne høre, hvornår projektgruppen regner med at drøfte gulvet nærmere."
+  },
+  "Ich arbeite bei Junckers und kann Ihnen für die geplante Nutzung ein paar Fragen und Eckpunkte zur Bodenauswahl zusammenstellen. Was steht bei Ihnen dabei im Vordergrund?": {
+    "en": "I work at Junckers and can outline a few questions and criteria for choosing a floor based on the planned use. What matters most to your team?",
+    "da": "Jeg arbejder hos Junckers og kan samle nogle spørgsmål og kriterier for gulvvalget ud fra den planlagte brug. Hvad vægter I højest?"
+  },
+  "Bei Junckers kann ich Ihnen zeigen, welche technischen Angaben für einen ersten Vergleich hilfreich sind. Passt Ihnen ein kurzer Austausch dazu?": {
+    "en": "At Junckers, I can help identify the technical details needed for an initial comparison. Would you have time for a brief conversation?",
+    "da": "Hos Junckers kan jeg hjælpe med at finde frem til de tekniske oplysninger, der er brug for til en første sammenligning. Har I tid til en kort snak?"
+  },
+  "Ich unterstütze bei Junckers Projektteams bei der Auswahl von Sportböden. Welche Anforderungen aus dem späteren Betrieb sollten wir bei einem ersten Gespräch berücksichtigen?": {
+    "en": "At Junckers, I support project teams in choosing sports floors. Which requirements from the hall’s future operation should we cover in an initial conversation?",
+    "da": "Hos Junckers rådgiver jeg projektgrupper om valg af sportsgulve. Hvilke krav fra den fremtidige drift skal vi tage med i en første samtale?"
+  },
+  "Wenn die Planung inzwischen so weit ist, können wir die offenen Fragen gern in einem kurzen Gespräch durchgehen.": {
+    "en": "If the planning has reached that point, I’d be happy to go through the open questions in a brief call.",
+    "da": "Hvis planlægningen er nået dertil, tager jeg gerne en kort snak om de åbne spørgsmål."
+  },
+  "Falls es für Sie passt, schicke ich Ihnen gern die wichtigsten Angaben, die Sie für einen ersten Vergleich der Aufbauten brauchen.": {
+    "en": "If it helps, I’d be happy to send the key details you need for an initial comparison of floor systems.",
+    "da": "Hvis det er relevant, sender jeg gerne de vigtigste oplysninger til en første sammenligning af gulvsystemer."
+  },
+  "Liegt das Thema bei Ihnen oder bei einem anderen Mitglied des Projektteams? Über einen kurzen Hinweis freue ich mich.": {
+    "en": "Is this with you or another member of the project team? I’d appreciate a quick pointer.",
+    "da": "Ligger opgaven hos jer eller hos en anden i projektgruppen? Giv mig gerne et kort praj."
+  },
+  "Viele Grüße": {
+    "en": "Kind regards",
+    "da": "Venlig hilsen"
+  },
+  "Beste Grüße": {
+    "en": "Best regards",
+    "da": "Bedste hilsner"
+  },
+  " in {city}": {
+    "en": " in {city}",
+    "da": " i {city}"
+  },
+  "CRM-Status": {
+    "en": "CRM status",
+    "da": "CRM-status"
+  },
+  "Neu im CRM": {
+    "en": "New in CRM",
+    "da": "Ny i CRM"
+  },
+  "Kontakt offen": {
+    "en": "Contact pending",
+    "da": "Kontakt afventer"
+  },
+  "{count} Projekte im CRM übernommen.": {
+    "en": "{count} projects added to CRM.",
+    "da": "{count} projekter føjet til CRM."
+  },
+  "Projekt ins CRM übernommen.": {
+    "en": "Project added to CRM.",
+    "da": "Projekt føjet til CRM."
+  },
+  "Nord: Schleswig-Holstein, Hamburg, Bremen, Niedersachsen": {
+    "en": "North: Schleswig-Holstein, Hamburg, Bremen, Lower Saxony",
+    "da": "Nord: Slesvig-Holsten, Hamborg, Bremen, Niedersachsen"
+  },
+  "West: Nordrhein-Westfalen, Hessen, Rheinland-Pfalz, Saarland": {
+    "en": "West: North Rhine-Westphalia, Hesse, Rhineland-Palatinate, Saarland",
+    "da": "Vest: Nordrhein-Westfalen, Hessen, Rheinland-Pfalz, Saarland"
+  },
+  "Süd: Baden-Württemberg, Bayern": {
+    "en": "South: Baden-Württemberg, Bavaria",
+    "da": "Syd: Baden-Württemberg, Bayern"
+  },
+  "Ost: Berlin, Brandenburg, Mecklenburg-Vorpommern, Sachsen, Sachsen-Anhalt, Thüringen": {
+    "en": "East: Berlin, Brandenburg, Mecklenburg-Western Pomerania, Saxony, Saxony-Anhalt, Thuringia",
+    "da": "Øst: Berlin, Brandenburg, Mecklenburg-Vorpommern, Sachsen, Sachsen-Anhalt, Thüringen"
+  },
+  "West und Mitte: Vorarlberg, Tirol, Salzburg, Oberösterreich": {
+    "en": "West and centre: Vorarlberg, Tyrol, Salzburg, Upper Austria",
+    "da": "Vest og midt: Vorarlberg, Tyrol, Salzburg, Oberösterreich"
+  },
+  "Ost und Süd: Niederösterreich, Wien, Burgenland, Steiermark, Kärnten": {
+    "en": "East and south: Lower Austria, Vienna, Burgenland, Styria, Carinthia",
+    "da": "Øst og syd: Niederösterreich, Wien, Burgenland, Steiermark, Kärnten"
+  },
+  "Deutschsprachige Schweiz": {
+    "en": "German-speaking Switzerland",
+    "da": "Tysktalende Schweiz"
+  },
+  "Französisch- und italienischsprachige Schweiz; suche auch nach salle triple und palestra tripla": {
+    "en": "French- and Italian-speaking Switzerland",
+    "da": "Fransk- og italiensktalende Schweiz"
+  },
+  "CRM-Projekte aller Nutzer anzeigen": {
+    "en": "Show everyone’s CRM projects",
+    "da": "Vis alle brugeres CRM-projekter"
+  },
+  "In Bearbeitung: {owner}": {
+    "en": "Handled by: {owner}",
+    "da": "Ansvarlig: {owner}"
+  },
+  "Dieses CRM-Projekt ist nur zur Ansicht verfügbar.": {
+    "en": "This CRM project is read-only.",
+    "da": "Dette CRM-projekt kan kun vises."
+  },
+  "Dieses CRM-Projekt wird von einem anderen Konto bearbeitet.": {
+    "en": "Another account is responsible for this CRM project.",
+    "da": "En anden konto er ansvarlig for dette CRM-projekt."
+  },
+  "Hilfe": {
+    "en": "Help",
+    "da": "Hjælp"
+  },
+  "Projekt wieder freigeben": {
+    "en": "Release project",
+    "da": "Frigiv projekt"
+  },
+  "Gesamtes CRM zurücksetzen": {
+    "en": "Reset entire CRM",
+    "da": "Nulstil hele CRM"
+  },
+  "Dieses Projekt wieder freigeben? CRM-Status, Wiedervorlagen und Notizen zu diesem Projekt werden gelöscht.": {
+    "en": "Release this project? Its CRM status, follow-ups and notes will be deleted.",
+    "da": "Frigiv projektet? Projektets CRM-status, opfølgninger og noter slettes."
+  },
+  "Gesamtes CRM zurücksetzen? Alle Projekte werden wieder frei. CRM-Status, Wiedervorlagen und Notizen werden gelöscht.": {
+    "en": "Reset the entire CRM? All projects will become available again. CRM status, follow-ups and notes will be deleted.",
+    "da": "Nulstil hele CRM? Alle projekter frigives. CRM-status, opfølgninger og noter slettes."
+  },
+  "Umgebung": {
+    "en": "Workspace",
+    "da": "Arbejdsområde"
+  },
+  "EMEA & Afrika": {
+    "en": "EMEA & Africa",
+    "da": "EMEA og Afrika"
+  },
+  "Suchmodus": {
+    "en": "Search mode",
+    "da": "Søgetilstand"
+  },
+  "Schnellsuche": {
+    "en": "Quick search",
+    "da": "Hurtig søgning"
+  },
+  "Breite und tiefe Suche": {
+    "en": "Broad and deep search",
+    "da": "Bred og dyb søgning"
+  },
+  "Die Schnellsuche prüft ausgewählte Länder in einem Durchlauf. Die tiefe Suche prüft Quellen getrennt und recherchiert Ansprechpartner gezielt.": {
+    "en": "Quick search checks selected countries in one pass. Deep search checks sources separately and looks up contacts.",
+    "da": "Hurtig søgning gennemgår de valgte lande i én omgang. Dyb søgning undersøger kilder særskilt og finder kontaktpersoner."
+  },
+  "Bitte wähle eine gültige Umgebung.": {
+    "en": "Select a valid workspace.",
+    "da": "Vælg et gyldigt arbejdsområde."
+  },
+  "Für diese Umgebung fehlt die Freigabe. Bitte wende dich an Harm.": {
+    "en": "You do not have access to this workspace. Contact Harm.",
+    "da": "Du har ikke adgang til dette arbejdsområde. Kontakt Harm."
+  },
+  "Freigegebene Umgebungen": {
+    "en": "Workspace access",
+    "da": "Adgang til arbejdsområder"
+  },
+  "Zugriff speichern": {
+    "en": "Save access",
+    "da": "Gem adgang"
+  },
+  "Zugriff gespeichert.": {
+    "en": "Access saved.",
+    "da": "Adgang gemt."
+  },
+  "Europa": {
+    "en": "Europe",
+    "da": "Europa"
+  },
+  "Nahost": {
+    "en": "Middle East",
+    "da": "Mellemøsten"
+  },
+  "Nordafrika": {
+    "en": "North Africa",
+    "da": "Nordafrika"
+  },
+  "Westafrika": {
+    "en": "West Africa",
+    "da": "Vestafrika"
+  },
+  "Ostafrika": {
+    "en": "East Africa",
+    "da": "Østafrika"
+  },
+  "Zentralafrika": {
+    "en": "Central Africa",
+    "da": "Centralafrika"
+  },
+  "Südliches Afrika": {
+    "en": "Southern Africa",
+    "da": "Det sydlige Afrika"
+  },
+  "Projekttexte werden übersetzt …": {
+    "en": "Translating project text …",
+    "da": "Projekttekster oversættes …"
+  },
+  "Einige Texte erscheinen im Original. Die Übersetzung ist derzeit nicht verfügbar.": {
+    "en": "Some texts are shown in their original language. Translation is currently unavailable.",
+    "da": "Nogle tekster vises på originalsproget. Oversættelsen er ikke tilgængelig lige nu."
+  },
+  "Mindestens eines der ausgewählten Länder wird bereits durchsucht.": {
+    "en": "At least one selected country is already being searched.",
+    "da": "Der søges allerede i mindst ét af de valgte lande."
+  },
+  "Suche": {
+    "en": "Search",
+    "da": "Søgning"
+  },
+  "Wissensdatenbank": {
+    "en": "Knowledge base",
+    "da": "Vidensbase"
+  },
+  "Redaktion · Text erstellen": {
+    "en": "Editorial · Create text",
+    "da": "Redaktion · Skriv tekst"
+  },
+  "Redaktionsplan": {
+    "en": "Editorial plan",
+    "da": "Redaktionsplan"
+  },
+  "Profil": {
+    "en": "Profile",
+    "da": "Profil"
+  },
+  "Idee": {
+    "en": "Idea",
+    "da": "Idé"
+  },
+  "In Arbeit": {
+    "en": "In progress",
+    "da": "Under arbejde"
+  },
+  "Eingeplant": {
+    "en": "Scheduled",
+    "da": "Planlagt"
+  },
+  "Archiv": {
+    "en": "Archive",
+    "da": "Arkiv"
+  },
+  "Die Suche öffnet LinkedIn. Dort kannst du die Ergebnisse mit deinem LinkedIn-Konto ansehen und filtern.": {
+    "en": "Search opens LinkedIn, where you can use your account to view and filter results.",
+    "da": "Søgningen åbner LinkedIn, hvor du kan se og filtrere resultater med din konto."
+  },
+  "Suchbegriff": {
+    "en": "Search term",
+    "da": "Søgeord"
+  },
+  "Suchbereich": {
+    "en": "Search category",
+    "da": "Søgekategori"
+  },
+  "Personen": {
+    "en": "People",
+    "da": "Personer"
+  },
+  "Unternehmen": {
+    "en": "Companies",
+    "da": "Virksomheder"
+  },
+  "Beiträge": {
+    "en": "Posts",
+    "da": "Opslag"
+  },
+  "Auf LinkedIn suchen": {
+    "en": "Search on LinkedIn",
+    "da": "Søg på LinkedIn"
+  },
+  "LinkedIn öffnen": {
+    "en": "Open LinkedIn",
+    "da": "Åbn LinkedIn"
+  },
+  "Unternehmensdatenbank": {
+    "en": "Company database",
+    "da": "Virksomhedsdatabase"
+  },
+  "Alle freigegebenen Nutzer können diese Unternehmenseinträge lesen und als Quelle für Texte nutzen.": {
+    "en": "All approved users can read these company notes and use them as sources for drafts.",
+    "da": "Alle godkendte brugere kan læse disse virksomhedsnoter og bruge dem som kilder."
+  },
+  "Titel": {
+    "en": "Title",
+    "da": "Titel"
+  },
+  "Wissen oder Fakten": {
+    "en": "Knowledge or facts",
+    "da": "Viden eller fakta"
+  },
+  "Quellenlink": {
+    "en": "Source link",
+    "da": "Kildelink"
+  },
+  "Eintrag speichern": {
+    "en": "Save entry",
+    "da": "Gem indlæg"
+  },
+  "Wissen durchsuchen": {
+    "en": "Search knowledge",
+    "da": "Søg i viden"
+  },
+  "Quelle öffnen": {
+    "en": "Open source",
+    "da": "Åbn kilde"
+  },
+  "Bearbeiten": {
+    "en": "Edit",
+    "da": "Rediger"
+  },
+  "Wissen abfragen": {
+    "en": "Ask the knowledge base",
+    "da": "Spørg vidensbasen"
+  },
+  "Frage zum Unternehmen": {
+    "en": "Company question",
+    "da": "Spørgsmål om virksomheden"
+  },
+  "Antwort erstellen": {
+    "en": "Generate answer",
+    "da": "Opret svar"
+  },
+  "Für die KI-Funktion fehlt der OpenAI-API-Schlüssel.": {
+    "en": "An OpenAI API key is required for this AI feature.",
+    "da": "Der kræves en OpenAI API-nøgle til denne AI-funktion."
+  },
+  "Entwurf": {
+    "en": "Draft",
+    "da": "Udkast"
+  },
+  "Status": {
+    "en": "Status",
+    "da": "Status"
+  },
+  "Geplant für": {
+    "en": "Planned for",
+    "da": "Planlagt til"
+  },
+  "Im Redaktionsplan speichern": {
+    "en": "Save to editorial plan",
+    "da": "Gem i redaktionsplan"
+  },
+  "Entwurf bearbeiten": {
+    "en": "Edit draft",
+    "da": "Rediger udkast"
+  },
+  "Füge deinen Profilslogan und deinen Info-Text ein. Die Vorschläge kannst du prüfen und in LinkedIn übernehmen.": {
+    "en": "Paste your headline and About text. Review the suggestions and apply them on LinkedIn.",
+    "da": "Indsæt din overskrift og Om-tekst. Gennemgå forslagene og overfør dem til LinkedIn."
+  },
+  "Aktueller Profilslogan, Info-Text und Zielgruppe": {
+    "en": "Current headline, About text and target audience",
+    "da": "Nuværende overskrift, Om-tekst og målgruppe"
+  },
+  "Profil prüfen": {
+    "en": "Review profile",
+    "da": "Gennemgå profil"
+  },
+  "Eigenes Profil öffnen": {
+    "en": "Open your profile",
+    "da": "Åbn din profil"
+  },
+  "LinkedIns Hinweise für ein gutes Profil": {
+    "en": "LinkedIn’s profile guidance",
+    "da": "LinkedIns profilvejledning"
+  },
+  "Thema, Zielgruppe und Ziel des Beitrags": {
+    "en": "Topic, audience and goal",
+    "da": "Emne, målgruppe og formål"
+  },
+  "Entwurf erstellen": {
+    "en": "Generate draft",
+    "da": "Opret udkast"
+  },
+  "Wird verarbeitet …": {
+    "en": "Processing …",
+    "da": "Behandler …"
+  },
+  "Eintrag nicht gefunden.": {
+    "en": "Entry not found.",
+    "da": "Indlægget blev ikke fundet."
+  },
+  "Bitte gib eine gültige Quellen-URL ein.": {
+    "en": "Enter a valid source URL.",
+    "da": "Indtast en gyldig kilde-URL."
+  },
+  "Bitte wähle einen Status und bei eingeplanten Beiträgen ein Datum.": {
+    "en": "Choose a status and set a date for scheduled posts.",
+    "da": "Vælg en status og angiv en dato for planlagte opslag."
+  },
+  "Die KI-Anfrage ist fehlgeschlagen. Bitte versuche es erneut.": {
+    "en": "The AI request failed. Please try again.",
+    "da": "AI-anmodningen mislykkedes. Prøv igen."
+  },
+  "Löschen": {
+    "en": "Delete",
+    "da": "Slet"
+  },
+  "Diesen Eintrag löschen?": {
+    "en": "Delete this entry?",
+    "da": "Slet dette indlæg?"
+  },
+  "Stichwörter": {
+    "en": "Keywords",
+    "da": "Søgeord"
+  },
+  "Branche": {
+    "en": "Industry",
+    "da": "Branche"
+  },
+  "Position oder Funktion": {
+    "en": "Job title or role",
+    "da": "Stilling eller funktion"
+  },
+  "Name der Person": {
+    "en": "Person’s name",
+    "da": "Personens navn"
+  },
+  "Aktuelle Firma": {
+    "en": "Current company",
+    "da": "Nuværende virksomhed"
+  },
+  "Frühere Firma": {
+    "en": "Previous company",
+    "da": "Tidligere virksomhed"
+  },
+  "Wichtigste Suchfelder": {
+    "en": "Main search fields",
+    "da": "Vigtigste søgefelter"
+  },
+  "Person": {
+    "en": "Person",
+    "da": "Person"
+  },
+  "Firma": {
+    "en": "Company",
+    "da": "Virksomhed"
+  },
+  "Suchvorschau": {
+    "en": "Search preview",
+    "da": "Søgevisning"
+  },
+  "Suche zurücksetzen": {
+    "en": "Reset search",
+    "da": "Nulstil søgning"
+  },
+  "Gib mindestens einen Suchbegriff ein.": {
+    "en": "Enter at least one search term.",
+    "da": "Indtast mindst ét søgeord."
+  },
+  "Die Felder werden zu Suchbegriffen für LinkedIn kombiniert.": {
+    "en": "These fields are combined into a LinkedIn keyword query.",
+    "da": "Felterne kombineres til en søgning på LinkedIn."
+  },
+  "Netzwerkgrad und genaue Orts-, Branchen- oder Firmenfilter stellst du in LinkedIn unter „Alle Filter“ ein.": {
+    "en": "Set connection degree and exact location, industry or company filters under “All filters” on LinkedIn.",
+    "da": "Vælg forbindelsesgrad og præcise filtre for sted, branche eller virksomhed under „Alle filtre“ på LinkedIn."
+  },
+  "Sales Navigator öffnen": {
+    "en": "Open Sales Navigator",
+    "da": "Åbn Sales Navigator"
+  },
+  "Name": {
+    "en": "Name",
+    "da": "Navn"
+  },
+  "OpenAI-API-Schlüssel": {
+    "en": "OpenAI API key",
+    "da": "OpenAI API-nøgle"
+  },
+  "Uhrzeit": {
+    "en": "Time",
+    "da": "Klokkeslæt"
+  },
+  "Zeitzone dieses Geräts": {
+    "en": "This device’s time zone",
+    "da": "Denne enheds tidszone"
+  },
+  "Bild, Video oder PDF": {
+    "en": "Image, video or PDF",
+    "da": "Billede, video eller PDF"
+  },
+  "Anhang entfernen": {
+    "en": "Remove attachment",
+    "da": "Fjern vedhæftet fil"
+  },
+  "LinkedIn-Konto": {
+    "en": "LinkedIn account",
+    "da": "LinkedIn-konto"
+  },
+  "LinkedIn ist noch nicht eingerichtet.": {
+    "en": "LinkedIn has not been configured yet.",
+    "da": "LinkedIn er endnu ikke konfigureret."
+  },
+  "Verbunden": {
+    "en": "Connected",
+    "da": "Forbundet"
+  },
+  "Freigabe erneuern": {
+    "en": "Renew authorization",
+    "da": "Forny tilladelsen"
+  },
+  "Verbindung erneuern": {
+    "en": "Reconnect",
+    "da": "Tilslut igen"
+  },
+  "Mit LinkedIn verbinden": {
+    "en": "Connect LinkedIn",
+    "da": "Forbind LinkedIn"
+  },
+  "Verbindung lösen": {
+    "en": "Disconnect",
+    "da": "Afbryd forbindelsen"
+  },
+  "Verbindung lösen und geplante Veröffentlichungen anhalten?": {
+    "en": "Disconnect and pause scheduled publishing?",
+    "da": "Afbryd forbindelsen og sæt planlagte udgivelser på pause?"
+  },
+  "LinkedIn verbunden.": {
+    "en": "LinkedIn connected.",
+    "da": "LinkedIn er forbundet."
+  },
+  "Die LinkedIn-Verbindung konnte nicht hergestellt werden.": {
+    "en": "Could not connect LinkedIn.",
+    "da": "Kunne ikke oprette forbindelse til LinkedIn."
+  },
+  "Veröffentlichten Beitrag öffnen": {
+    "en": "Open published post",
+    "da": "Åbn udgivet opslag"
+  },
+  "Wird veröffentlicht …": {
+    "en": "Publishing …",
+    "da": "Udgiver …"
+  },
+  "LinkedIn erneut verbinden und Termin speichern.": {
+    "en": "Reconnect LinkedIn and save a new time.",
+    "da": "Forbind LinkedIn igen, og gem en ny tid."
+  },
+  "Veröffentlichung fehlgeschlagen. Prüfe den Beitrag und speichere einen neuen Termin.": {
+    "en": "Publishing failed. Review the post and save a new time.",
+    "da": "Udgivelsen mislykkedes. Gennemgå opslaget, og gem en ny tid."
+  },
+  "Bitte prüfe diesen Beitrag zuerst auf LinkedIn.": {
+    "en": "Check this post on LinkedIn first.",
+    "da": "Tjek først opslaget på LinkedIn."
+  },
+  "Ergänze eine Uhrzeit für die Veröffentlichung.": {
+    "en": "Add a publishing time.",
+    "da": "Tilføj et udgivelsestidspunkt."
+  },
+  "Dieser Beitrag wird gerade veröffentlicht.": {
+    "en": "This post is being published.",
+    "da": "Opslaget er ved at blive udgivet."
+  },
+  "Bitte wähle einen zukünftigen Veröffentlichungstermin.": {
+    "en": "Choose a future publishing time.",
+    "da": "Vælg et fremtidigt udgivelsestidspunkt."
+  },
+  "Verbinde LinkedIn und füge einen Beitragstext hinzu.": {
+    "en": "Connect LinkedIn and add post text.",
+    "da": "Forbind LinkedIn, og tilføj opslagstekst."
+  },
+  "Der LinkedIn-Text darf höchstens 3.000 Zeichen enthalten.": {
+    "en": "LinkedIn post text must be 3,000 characters or fewer.",
+    "da": "LinkedIn-opslag må højst indeholde 3.000 tegn."
+  },
+  "Wähle ein JPG, PNG, GIF, MP4 oder PDF mit höchstens 25 MB.": {
+    "en": "Choose a JPG, PNG, GIF, MP4 or PDF up to 25 MB.",
+    "da": "Vælg en JPG, PNG, GIF, MP4 eller PDF på højst 25 MB."
+  },
+  "Die Datei konnte nicht als ausgewählter Medientyp gelesen werden.": {
+    "en": "The file did not match the selected media type.",
+    "da": "Filen svarede ikke til den valgte medietype."
+  },
+  "Zum gewählten Termin wird dieser Beitrag öffentlich auf deinem verbundenen LinkedIn-Profil veröffentlicht.": {
+    "en": "This post will be published publicly on your connected LinkedIn profile at the selected time.",
+    "da": "Opslaget udgives offentligt på din tilknyttede LinkedIn-profil på det valgte tidspunkt."
+  },
+  "Redaktion · Ideen & Texte": {
+    "en": "Editorial · Ideas & text",
+    "da": "Redaktion · Idéer og tekster"
+  },
+  "Passende Einträge automatisch auswählen": {
+    "en": "Automatically select relevant entries",
+    "da": "Vælg relevante indlæg automatisk"
+  },
+  "Wissen aus der Wissensdatenbank": {
+    "en": "Knowledge base entries",
+    "da": "Indlæg fra vidensbasen"
+  },
+  "In der Wissensdatenbank sind noch keine Einträge vorhanden.": {
+    "en": "The knowledge base is empty.",
+    "da": "Vidensbasen er tom."
+  },
+  "LinkedIn-Verbindung unter Profil öffnen": {
+    "en": "Open LinkedIn connection in Profile",
+    "da": "Åbn LinkedIn-forbindelsen under Profil"
+  },
+  "Wissenseinträge für diese Anfrage": {
+    "en": "Knowledge supplied to the AI",
+    "da": "Viden givet til AI"
+  },
+  "Mit Passkey bestätigen": {
+    "en": "Verify with passkey",
+    "da": "Bekræft med adgangsnøgle"
+  },
+  "Wiederherstellungscode": {
+    "en": "Recovery code",
+    "da": "Gendannelseskode"
+  },
+  "Anmeldung absichern": {
+    "en": "Secure your sign-in",
+    "da": "Beskyt dit login"
+  },
+  "Passkey hinzufügen": {
+    "en": "Add passkey",
+    "da": "Tilføj adgangsnøgle"
+  },
+  "Passkey eingerichtet.": {
+    "en": "Passkey added.",
+    "da": "Adgangsnøgle tilføjet."
+  },
+  "Einrichtungsmethode": {
+    "en": "Setup method",
+    "da": "Opsætningsmetode"
+  },
+  "QR-Code scannen": {
+    "en": "Scan QR code",
+    "da": "Scan QR-kode"
+  },
+  "Schlüssel manuell eingeben": {
+    "en": "Enter key manually",
+    "da": "Indtast nøgle manuelt"
+  },
+  "Gib diesen Schlüssel in deiner Authenticator-App ein und wähle einen zeitbasierten Code.": {
+    "en": "Enter this key in your authenticator app and select a time-based code.",
+    "da": "Indtast nøglen i din godkendelsesapp, og vælg en tidsbaseret kode."
+  },
+  "Der Passkey konnte nicht bestätigt werden.": {
+    "en": "Could not verify the passkey.",
+    "da": "Adgangsnøglen kunne ikke bekræftes."
+  },
+  "Es sind bereits zehn Passkeys eingerichtet.": {
+    "en": "Ten passkeys are already set up.",
+    "da": "Der er allerede oprettet ti adgangsnøgler."
+  },
+  "1. LinkedIn-Profil verbinden": {
+    "en": "1. Connect your LinkedIn profile",
+    "da": "1. Forbind din LinkedIn-profil"
+  },
+  "2. Unternehmenswissen hinterlegen": {
+    "en": "2. Add company knowledge",
+    "da": "2. Tilføj virksomhedsviden"
+  },
+  "3. Von der Idee zum Entwurf": {
+    "en": "3. Turn an idea into a draft",
+    "da": "3. Fra idé til udkast"
+  },
+  "4. Beiträge planen und wiederfinden": {
+    "en": "4. Schedule and find posts",
+    "da": "4. Planlæg og find opslag"
+  },
+  "5. Personen, Unternehmen und Beiträge suchen": {
+    "en": "5. Search for people, companies and posts",
+    "da": "5. Søg efter personer, virksomheder og opslag"
+  },
+  "6. Das eigene Profil überarbeiten": {
+    "en": "6. Improve your profile",
+    "da": "6. Forbedr din profil"
+  },
+  "linkedin.help.1.1": {
+    "de": "Öffne Profil und klicke auf „Mit LinkedIn verbinden“. Melde dich bei LinkedIn an und bestätige die Freigabe. Anschließend siehst du unter Profil den Namen des verbundenen Kontos.",
+    "en": "Open Profile and click “Connect LinkedIn”. Sign in on LinkedIn and approve access. Your connected account name then appears under Profile.",
+    "da": "Åbn Profil, og klik på „Forbind LinkedIn“. Log ind på LinkedIn, og godkend adgangen. Navnet på den tilknyttede konto vises derefter under Profil."
+  },
+  "linkedin.help.1.2": {
+    "de": "Über „Verbindung lösen“ hältst du geplante Veröffentlichungen an. Wenn LinkedIn die Freigabe erneuern möchte, verbinde dein Profil erneut und speichere den Termin des Beitrags noch einmal. Steht dort „LinkedIn ist noch nicht eingerichtet“, wende dich an den Admin.",
+    "en": "Use “Disconnect” to pause scheduled publishing. If LinkedIn asks you to renew authorization, reconnect and save the post’s time again. If LinkedIn has not been configured yet, contact the administrator.",
+    "da": "Brug „Afbryd forbindelsen“ for at sætte planlagte udgivelser på pause. Hvis LinkedIn kræver en ny godkendelse, skal du forbinde profilen igen og gemme tidspunktet på ny. Kontakt administratoren, hvis LinkedIn endnu ikke er konfigureret."
+  },
+  "linkedin.help.2.1": {
+    "de": "Gib in der Wissensdatenbank einen öffentlichen Webseitenlink ein und wähle „Link mit KI auslesen“. Die Seite wird gelesen und relevante Fakten werden anhand deiner gespeicherten Position, Firma und Profiltexte ausgewählt. Ergänze diese Angaben zuerst unter Profil: Die LinkedIn-Anmeldung liefert keine Position oder Firma. Prüfe den vorgeschlagenen Titel, die Fakten und den Quellenlink und klicke auf „Eintrag speichern“. Erst dann können alle freigegebenen Nutzer den Eintrag nutzen. Es wird nur die verlinkte Seite gelesen, nicht die gesamte Website. Login-Seiten, PDFs und nur per JavaScript sichtbare Inhalte werden nicht unterstützt; füge solche Texte manuell ein. Der Import aktualisiert sich nicht automatisch.",
+    "en": "Enter a public webpage link in the knowledge base and select Extract knowledge with AI. Relevant facts are selected using your saved position, company and profile text. Add these under Profile first: LinkedIn sign-in does not supply position or employer. Review the suggested title, facts and source link, then select Save entry to share it with approved users. Only the linked page is read, not the entire website. Login pages, PDFs and JavaScript-only content are not supported; paste their text manually. Imports do not refresh automatically.",
+    "da": "Indtast et offentligt websidelink i vidensbanken og vælg Udtræk viden med AI. Relevante fakta vælges ud fra din gemte stilling, virksomhed og profiltekst. Tilføj disse under Profil først: LinkedIn-login leverer ikke stilling eller arbejdsgiver. Kontrollér titel, fakta og kildelink, og gem posten for at dele den med godkendte brugere. Kun den angivne side læses, ikke hele hjemmesiden. Login-sider, PDF og indhold, der kræver JavaScript, understøttes ikke; indsæt teksten manuelt. Importer opdateres ikke automatisk."
+  },
+  "linkedin.help.2.2": {
+    "de": "Über „Wissen durchsuchen“ findest du Einträge per Stichwort. Unter „Wissen abfragen“ kannst du eine Frage stellen. Die KI erhält passende Einträge als Kontext. Prüfe genannte Zahlen und Aussagen anhand der Quellen.",
+    "en": "Use “Search knowledge” to find entries by keyword. Use “Ask the knowledge base” to ask a question. The AI receives relevant entries as context. Check figures and claims against the sources.",
+    "da": "Brug „Søg i viden“ til at finde indlæg med søgeord. Under „Spørg vidensbasen“ kan du stille et spørgsmål. AI får relevante indlæg som baggrund. Kontrollér tal og udsagn i kilderne."
+  },
+  "linkedin.help.3.1": {
+    "de": "Öffne „Redaktion · Ideen & Texte“. Beschreibe Thema, Zielgruppe und Ziel. Beispiel: „Schreibe einen kurzen Beitrag für Sportstättenplaner über Fragen zur Sportbodenauswahl.“ Passende Wissenseinträge werden automatisch ausgewählt. Du kannst auch gezielt einen Eintrag vorgeben.",
+    "en": "Open “Editorial · Ideas & text”. Describe the topic, audience and goal. For example: “Write a short post for sports facility planners about choosing a sports floor.” Relevant knowledge entries are selected automatically. You can also select a specific entry.",
+    "da": "Åbn „Redaktion · Idéer og tekster“. Beskriv emne, målgruppe og formål. Fx: „Skriv et kort opslag til idrætsanlægsplanlæggere om valg af sportsgulv.“ Relevante indlæg vælges automatisk. Du kan også vælge ét bestemt indlæg."
+  },
+  "linkedin.help.3.2": {
+    "de": "Klicke auf „Entwurf erstellen“. Der Text erscheint im Entwurfsfeld und lässt sich dort ändern. Prüfe Fakten, Namen und Formulierungen. Gib dem Entwurf einen Titel. Unter „Bild, Video oder PDF“ kannst du eine Datei bis 25 MB anhängen. Speichere den Entwurf im Redaktionsplan.",
+    "en": "Click “Generate draft”. The text appears in the draft field, where you can edit it. Check facts, names and wording. Give the draft a title. Under “Image, video or PDF” you can attach one file up to 25 MB. Save it to the editorial plan.",
+    "da": "Klik på „Opret udkast“. Teksten vises i udkastfeltet, hvor du kan redigere den. Kontrollér fakta, navne og formuleringer. Giv udkastet en titel. Under „Billede, video eller PDF“ kan du vedhæfte én fil på op til 25 MB. Gem udkastet i redaktionsplanen."
+  },
+  "linkedin.help.4.1": {
+    "de": "„Idee“ ist für Themen und Stichpunkte. „In Arbeit“ ist für Entwürfe, an denen du noch schreibst. Für einen fertigen Beitrag wähle „Eingeplant“ und gib Datum und Uhrzeit ein. Maßgeblich ist die angezeigte Zeitzone deines Geräts. Prüfe vor dem Speichern Text, Anhang und verbundenes Profil.",
+    "en": "Use “Idea” for topics and notes, and “In progress” for drafts you are still writing. For a finished post, choose “Scheduled” and enter a date and time. The displayed device time zone applies. Check the text, attachment and connected profile before saving.",
+    "da": "Brug „Idé“ til emner og stikord og „Under arbejde“ til udkast, du stadig skriver på. Vælg „Planlagt“ til et færdigt opslag, og indtast dato og klokkeslæt. Den viste tidszone på din enhed gælder. Kontrollér tekst, vedhæftning og tilknyttet profil før du gemmer."
+  },
+  "linkedin.help.4.2": {
+    "de": "Ergänze bis zu 20 Bilder oder ein einzelnes Video/PDF. Bilder erscheinen als Vorschau und können einzeln entfernt werden. Speichere anschließend den Beitrag. Details zu Formaten und zum Entfernen aus eingeplanten Beiträgen findest du unter Bilder und Medien.",
+    "en": "Add up to 20 images or one video/PDF. Images appear as previews and can be removed individually. Save the post afterwards. See Images and media for file formats and removing attachments from scheduled posts.",
+    "da": "Tilføj op til 20 billeder eller én video/PDF. Billeder vises som forhåndsvisninger og kan fjernes enkeltvis. Gem derefter opslaget. Se Billeder og medier for filformater og fjernelse af medier fra planlagte opslag."
+  },
+  "linkedin.help.4.3": {
+    "de": "Bei einer unklaren Rückmeldung prüfe zuerst auf deinem LinkedIn-Profil, ob der Beitrag erschienen ist. Im Redaktionsplan siehst du deine in JSCAN gespeicherten Beiträge.",
+    "en": "If a result is unclear, first check your LinkedIn profile to see whether the post appeared. The editorial plan shows your posts saved in JSCAN.",
+    "da": "Hvis status er uklar, så tjek først på din LinkedIn-profil, om opslaget er udgivet. Redaktionsplanen viser dine opslag, der er gemt i JSCAN."
+  },
+  "linkedin.help.5.1": {
+    "de": "Öffne „Suche“, wähle Personen, Unternehmen oder Beiträge und ergänze passende Stichwörter. Du kannst beispielsweise eine Rolle wie „Sportamtsleitung“ mit einem Ort kombinieren. Kontrolliere die Suchvorschau und klicke auf „Auf LinkedIn suchen“. Zusätzliche Filter stellst du in LinkedIn ein.",
+    "en": "Open “Search”, choose People, Companies or Posts, and add keywords. For example, combine a role such as “head of sports” with a city. Review the search preview and click “Search on LinkedIn”. Set additional filters in LinkedIn.",
+    "da": "Åbn „Søgning“, vælg personer, virksomheder eller opslag, og tilføj søgeord. Du kan fx kombinere en rolle som „idrætschef“ med en by. Gennemgå søgevisningen, og klik på „Søg på LinkedIn“. Vælg flere filtre på LinkedIn."
+  },
+  "linkedin.help.6.1": {
+    "de": "Fülle unter Profil die Bereiche Identität, Tonalität und Sprache aus und speichere deine persönliche Marke. Gib bei Bedarf deinen aktuellen Profilslogan und Info-Text ein. Der Profilcheck verwendet diese Angaben für Vorschläge, und die Redaktion nutzt sie für neue Entwürfe. Über „Eigenes Profil öffnen“ übernimmst du die gewünschten Änderungen in LinkedIn.",
+    "en": "Fill in Identity, Tone of voice and Language in Profile, then save your personal brand. Add your current headline and About text if available. The profile review uses this information for suggestions and the editorial assistant uses it for new drafts. Use “Open your profile” to apply the changes you want on LinkedIn.",
+    "da": "Udfyld Identitet, Tonalitet og Sprog under Profil, og gem dit personlige brand. Tilføj din nuværende overskrift og Om-tekst, hvis du har dem. Profilgennemgangen bruger oplysningerne til forslag, og redaktionen bruger dem til nye udkast. Brug „Åbn din profil“ til at overføre de ønskede ændringer til LinkedIn."
+  },
+  "Zeit zum Nachfassen in JSCAN": {
+    "en": "Time to follow up in JSCAN",
+    "da": "Tid til opfølgning i JSCAN"
+  },
+  "Neue Projekte in JSCAN": {
+    "en": "New projects in JSCAN",
+    "da": "Nye projekter i JSCAN"
+  },
+  "bei diesem Projekt steht deine Wiedervorlage an. Schau kurz in den Verlauf und nimm den Kontakt wieder auf, sobald es für dich passt.": {
+    "en": "it’s time to follow up on this project. Take a quick look at the history and get back in touch when it suits you.",
+    "da": "det er tid til at følge op på dette projekt. Se kort på historikken, og tag kontakt igen, når det passer dig."
+  },
+  "in deinem Bereich gibt es neue Projekte. Schau rein und übernimm die Vorhaben, bei denen du als Nächstes aktiv werden möchtest.": {
+    "en": "there are new projects in your workspace. Take a look and pick the projects you’d like to work on next.",
+    "da": "der er nye projekter i dit arbejdsområde. Tag et kig, og vælg de projekter, du vil arbejde videre med."
+  },
+  "Mein CRM öffnen": {
+    "en": "Open my CRM",
+    "da": "Åbn mit CRM"
+  },
+  "Radar öffnen": {
+    "en": "Open radar",
+    "da": "Åbn radar"
+  },
+  "Weitere Projekte findest du im Radar.": {
+    "en": "You’ll find more projects in the radar.",
+    "da": "Du finder flere projekter i radaren."
+  },
+  "Die LinkedIn-Verbindung muss zuerst vom Admin auf dem Server eingerichtet werden.": {
+    "en": "The administrator needs to set up LinkedIn on the server first.",
+    "da": "Administratoren skal først konfigurere LinkedIn på serveren."
+  },
+  "Persönliche Marke": {
+    "en": "Personal brand",
+    "da": "Personligt brand"
+  },
+  "Persönliche Marke speichern": {
+    "en": "Save personal brand",
+    "da": "Gem personligt brand"
+  },
+  "Gespeichert": {
+    "en": "Saved",
+    "da": "Gemt"
+  },
+  "Interner Name": {
+    "en": "Internal name",
+    "da": "Internt navn"
+  },
+  "Name in JSCAN": {
+    "en": "Name in JSCAN",
+    "da": "Navn i JSCAN"
+  },
+  "Identität": {
+    "en": "Identity",
+    "da": "Identitet"
+  },
+  "Anzeigename": {
+    "en": "Display name",
+    "da": "Visningsnavn"
+  },
+  "Hintergrund": {
+    "en": "Background",
+    "da": "Baggrund"
+  },
+  "Mission": {
+    "en": "Mission",
+    "da": "Mission"
+  },
+  "Vision": {
+    "en": "Vision",
+    "da": "Vision"
+  },
+  "Werte": {
+    "en": "Values",
+    "da": "Værdier"
+  },
+  "Aktuelles LinkedIn-Profil": {
+    "en": "Current LinkedIn profile",
+    "da": "Nuværende LinkedIn-profil"
+  },
+  "Aktueller Profilslogan": {
+    "en": "Current headline",
+    "da": "Nuværende overskrift"
+  },
+  "Aktueller Info-Text": {
+    "en": "Current About text",
+    "da": "Nuværende Om-tekst"
+  },
+  "Tonalität": {
+    "en": "Tone of voice",
+    "da": "Tonalitet"
+  },
+  "Zielgruppe": {
+    "en": "Target audience",
+    "da": "Målgruppe"
+  },
+  "Gewünschter Ton": {
+    "en": "Preferred tone",
+    "da": "Ønsket tone"
+  },
+  "Bevorzugte Wörter und Formulierungen": {
+    "en": "Preferred words and phrases",
+    "da": "Foretrukne ord og formuleringer"
+  },
+  "Wörter und Formulierungen vermeiden": {
+    "en": "Words and phrases to avoid",
+    "da": "Ord og formuleringer, der skal undgås"
+  },
+  "Schreibsprache": {
+    "en": "Writing language",
+    "da": "Skriftsprog"
+  },
+  "Sprache für neue LinkedIn-Texte": {
+    "en": "Language for new LinkedIn text",
+    "da": "Sprog for nye LinkedIn-tekster"
+  },
+  "Profilsprache verwenden": {
+    "en": "Use account language",
+    "da": "Brug kontoens sprog"
+  },
+  "LinkedIn-Profil verbessern": {
+    "en": "Improve LinkedIn profile",
+    "da": "Forbedr din LinkedIn-profil"
+  },
+  "Der Profilcheck verwendet deine gespeicherte Marke. Ergänze bei Bedarf, was du verbessern möchtest.": {
+    "en": "The profile review uses your saved personal brand. You can add what you want to improve.",
+    "da": "Profilgennemgangen bruger dit gemte personlige brand. Du kan tilføje, hvad du vil forbedre."
+  },
+  "Was möchtest du verbessern?": {
+    "en": "What would you like to improve?",
+    "da": "Hvad vil du gerne forbedre?"
+  },
+  "Ergänze zuerst deinen Hintergrund oder deinen aktuellen Profiltext.": {
+    "en": "Add your background or current profile text first.",
+    "da": "Tilføj først din baggrund eller din nuværende profiltekst."
+  },
+  "Visuelle Identität": {
+    "en": "Visual identity",
+    "da": "Visuel identitet"
+  },
+  "Speichere bis zu sechs private Referenzbilder.": {
+    "en": "Save up to six private reference images.",
+    "da": "Gem op til seks private referencebilleder."
+  },
+  "Referenzbild": {
+    "en": "Reference image",
+    "da": "Referencebillede"
+  },
+  "Referenzbild hinzufügen": {
+    "en": "Add reference image",
+    "da": "Tilføj referencebillede"
+  },
+  "Entfernen": {
+    "en": "Remove",
+    "da": "Fjern"
+  },
+  "Wähle ein JPG oder PNG mit höchstens 5 MB.": {
+    "en": "Choose a JPG or PNG up to 5 MB.",
+    "da": "Vælg JPG eller PNG på højst 5 MB."
+  },
+  "Du kannst bis zu sechs Profilbilder speichern.": {
+    "en": "You can save up to six profile images.",
+    "da": "Du kan gemme op til seks profilbilleder."
+  },
+  "Verbinde zuerst dein LinkedIn-Profil.": {
+    "en": "Connect your LinkedIn profile first.",
+    "da": "Forbind først din LinkedIn-profil."
+  },
+  "LinkedIn-Profildaten konnten nicht geladen werden. Verbinde dein Profil erneut.": {
+    "en": "Could not load LinkedIn profile data. Reconnect your profile.",
+    "da": "Kunne ikke hente LinkedIn-profilen. Forbind profilen igen."
+  },
+  "Die LinkedIn-Verbindung wurde geändert.": {
+    "en": "The LinkedIn connection changed.",
+    "da": "LinkedIn-forbindelsen blev ændret."
+  },
+  "LinkedIn-Daten abrufen": {
+    "en": "Fetch LinkedIn data",
+    "da": "Hent LinkedIn-data"
+  },
+  "Vorschau der LinkedIn-Daten": {
+    "en": "LinkedIn data preview",
+    "da": "Forhåndsvisning af LinkedIn-data"
+  },
+  "Anzeigenamen übernehmen": {
+    "en": "Use display name",
+    "da": "Brug visningsnavnet"
+  },
+  "Abbrechen": {
+    "en": "Cancel",
+    "da": "Annuller"
+  },
+  "Vorgeschlagener Profilslogan": {
+    "en": "Suggested headline",
+    "da": "Forslag til overskrift"
+  },
+  "Vorgeschlagener Info-Text": {
+    "en": "Suggested About text",
+    "da": "Forslag til Om-tekst"
+  },
+  "Vorschläge in persönliche Marke übernehmen": {
+    "en": "Apply suggestions to personal brand",
+    "da": "Overfør forslag til personligt brand"
+  },
+  "Vorschläge übernommen. Speichere die persönliche Marke, um sie zu behalten.": {
+    "en": "Suggestions applied. Save your personal brand to keep them.",
+    "da": "Forslag overført. Gem dit personlige brand for at beholde dem."
+  },
+  "Entwurf wird erstellt …": {
+    "en": "Creating draft …",
+    "da": "Opretter udkast …"
+  },
+  "Persönlichen Entwurf öffnen": {
+    "en": "Open personalized draft",
+    "da": "Åbn personligt udkast"
+  },
+  "Standardentwurf öffnen": {
+    "en": "Open standard draft",
+    "da": "Åbn standardudkast"
+  },
+  "Projekte und Verbindungen": {
+    "en": "Projects and connections",
+    "da": "Projekter og forbindelser"
+  },
+  "Prüfe passende Profile und gemeinsame Kontakte direkt in LinkedIn. Die Vorschläge hier basieren auf den Radar-Quellen.": {
+    "en": "Check matching profiles and mutual contacts directly on LinkedIn. Suggestions here are based on radar sources.",
+    "da": "Tjek relevante profiler og fælles kontakter på LinkedIn. Forslagene her bygger på radarkilderne."
+  },
+  "Alle Bereiche": {
+    "en": "All workspaces",
+    "da": "Alle arbejdsområder"
+  },
+  "{count} passende Projekte": {
+    "en": "{count} matching projects",
+    "da": "{count} matchende projekter"
+  },
+  "Prüfe die veröffentlichte E-Mail-Adresse. Eine kurze, konkrete Frage zum Projekt ist ein guter Einstieg.": {
+    "en": "Check the published email address. A short, specific question about the project is a good opener.",
+    "da": "Kontrollér den offentliggjorte e-mailadresse. Et kort, konkret spørgsmål om projektet er en god indledning."
+  },
+  "Prüfe zuerst Name und Organisation auf LinkedIn. Bei einer bestehenden Verbindung bietet sich eine kurze Nachricht an.": {
+    "en": "Check the name and organisation on LinkedIn first. If you are already connected, send a short message.",
+    "da": "Tjek først navn og organisation på LinkedIn. Hvis I allerede er forbundet, kan du sende en kort besked."
+  },
+  "Suche zuerst nach der zuständigen Organisation oder Rolle. Bitte um Weiterleitung an die Projektverantwortlichen.": {
+    "en": "Look for the responsible organisation or role first. Ask to be directed to the project lead.",
+    "da": "Find først den ansvarlige organisation eller rolle. Bed om at blive henvist til den projektansvarlige."
+  },
+  "Ansprechpartner auf LinkedIn suchen": {
+    "en": "Find contact on LinkedIn",
+    "da": "Find kontaktperson på LinkedIn"
+  },
+  "Zuständige auf LinkedIn suchen": {
+    "en": "Find project leads on LinkedIn",
+    "da": "Find projektansvarlige på LinkedIn"
+  },
+  "Sportstättenplanung": {
+    "en": "Sports facility planning",
+    "da": "Idrætsanlægsplanlægning"
+  },
+  "Organisation auf LinkedIn suchen": {
+    "en": "Find organisation on LinkedIn",
+    "da": "Find organisation på LinkedIn"
+  },
+  "Beiträge zum Projekt suchen": {
+    "en": "Find posts about this project",
+    "da": "Find opslag om projektet"
+  },
+  "Kontaktvorschlag erstellen": {
+    "en": "Suggest an outreach approach",
+    "da": "Foreslå en måde at tage kontakt på"
+  },
+  "Weitere Projekte anzeigen": {
+    "en": "Show more projects",
+    "da": "Vis flere projekter"
+  },
+  "7. Projekte und Verbindungen": {
+    "en": "7. Projects and connections",
+    "da": "7. Projekter og forbindelser"
+  },
+  "linkedin.help.7.1": {
+    "de": "Projekte und Verbindungen zeigt nur CRM-Projekte, auf die dein Konto zugreifen darf. Der Admin kann alle CRM-Projekte sehen. Öffne Check on LinkedIn im CRM, um direkt zum passenden Projekt zu springen.",
+    "en": "Projects and connections shows only CRM projects your account can access. The administrator can see all CRM projects. Use Check on LinkedIn in CRM to jump directly to a project.",
+    "da": "Projekter og forbindelser viser kun CRM-projekter, som din konto har adgang til. Administratoren kan se alle CRM-projekter. Brug Tjek på LinkedIn i CRM for at åbne et bestemt projekt."
+  },
+  "linkedin.help.7.2": {
+    "de": "Prüfe in LinkedIn, ob Profil und Organisation zur Radarquelle passen und ob ihr gemeinsame Kontakte habt. „Kontaktvorschlag erstellen“ liefert einen Entwurf in deinem gespeicherten Stil. Prüfe den Text und sende ihn selbst über den passenden Kanal.",
+    "en": "Check on LinkedIn whether the profile and organisation match the radar source and whether you share connections. “Suggest an outreach approach” drafts a message in your saved style. Review it and send it yourself through the appropriate channel.",
+    "da": "Tjek på LinkedIn, om profil og organisation passer til radarkilden, og om I har fælles kontakter. „Foreslå en måde at tage kontakt på“ giver et udkast i din gemte stil. Gennemgå teksten, og send den selv via den valgte kanal."
+  },
+  "Architektenkammern und Planungsbüros": {
+    "en": "Architects’ registers and practices",
+    "da": "Arkitektregistre og tegnestuer"
+  },
+  "Beide Suchmodi beziehen Architektenregister und Websites von Planungsbüros ein.": {
+    "en": "Both search modes include architects’ registers and practice websites.",
+    "da": "Begge søgetilstande omfatter arkitektregistre og tegnestuernes hjemmesider."
+  },
+  "Dein Court Buddy oder Junckers stellt dir deinen Zugang bereit.": {
+    "en": "Your Court Buddy or Junckers will provide your account.",
+    "da": "Din Court Buddy eller Junckers opretter din adgang."
+  },
+  "Bitte wähle den passenden Anmeldebereich.": {
+    "en": "Choose the sign-in area for your account.",
+    "da": "Vælg loginområdet for din konto."
+  },
+  "Wähle einen aktiven Court Buddy.": {
+    "en": "Select an active Court Buddy.",
+    "da": "Vælg en aktiv Court Buddy."
+  },
+  "Die E-Mail-Funktion ist noch nicht eingerichtet.": {
+    "en": "Email delivery has not been configured yet.",
+    "da": "Mailafsendelse er endnu ikke konfigureret."
+  },
+  "Dateityp oder Dateigröße ist nicht zulässig.": {
+    "en": "File type or size is unsupported.",
+    "da": "Filtypen eller filstørrelsen understøttes ikke."
+  },
+  "Die Datei konnte nicht vollständig gelesen werden.": {
+    "en": "The file could not be read completely.",
+    "da": "Filen kunne ikke læses helt."
+  },
+  "Startseite": {
+    "en": "Home",
+    "da": "Forside"
+  },
+  "Willkommen": {
+    "en": "Welcome",
+    "da": "Velkommen"
+  },
+  "Noch kein Court Buddy zugeordnet.": {
+    "en": "No Court Buddy assigned yet.",
+    "da": "Der er endnu ingen Court Buddy tilknyttet."
+  },
+  "Court auswählen": {
+    "en": "Select a court",
+    "da": "Vælg en bane"
+  },
+  "Allgemeine Anfrage": {
+    "en": "General inquiry",
+    "da": "Generel forespørgsel"
+  },
+  "Wie können wir dir helfen?": {
+    "en": "How can we help?",
+    "da": "Hvordan kan vi hjælpe?"
+  },
+  "Serviceanfrage senden": {
+    "en": "Send service request",
+    "da": "Send serviceforespørgsel"
+  },
+  "Deine Anfrage wurde für den Versand an deinen Court Buddy aufgenommen.": {
+    "en": "Your request has been queued for delivery to your Court Buddy.",
+    "da": "Din forespørgsel er sat i kø til din Court Buddy."
+  },
+  "Dein Court Buddy klärt Preis, Verfügbarkeit und Lieferung mit dir.": {
+    "en": "Your Court Buddy will confirm price, availability and delivery with you.",
+    "da": "Din Court Buddy afklarer pris, tilgængelighed og levering med dig."
+  },
+  "Sobald dein Court angelegt ist, kannst du eine Bestellanfrage senden.": {
+    "en": "You can request an order once your court has been added.",
+    "da": "Du kan sende en bestillingsforespørgsel, når din bane er tilføjet."
+  },
+  "Anzahl": {
+    "en": "Quantity",
+    "da": "Antal"
+  },
+  "Hinweise, z. B. gewünschte Farbe oder Gebindegröße": {
+    "en": "Notes, e.g. colour or pack size",
+    "da": "Bemærkninger, fx farve eller pakningsstørrelse"
+  },
+  "Bestellanfrage senden": {
+    "en": "Send order request",
+    "da": "Send bestillingsforespørgsel"
+  },
+  "Wähle mindestens ein Produkt.": {
+    "en": "Select at least one product.",
+    "da": "Vælg mindst ét produkt."
+  },
+  "Noch keine Courts hinterlegt.": {
+    "en": "No courts added yet.",
+    "da": "Der er endnu ingen baner tilføjet."
+  },
+  "Court-Name": {
+    "en": "Court name",
+    "da": "Banens navn"
+  },
+  "Court speichern": {
+    "en": "Save court",
+    "da": "Gem bane"
+  },
+  "Court anlegen": {
+    "en": "Add court",
+    "da": "Tilføj bane"
+  },
+  "Datei hinzufügen": {
+    "en": "Add file",
+    "da": "Tilføj fil"
+  },
+  "Datei hochladen": {
+    "en": "Upload file",
+    "da": "Upload fil"
+  },
+  "Noch keine Court Member zugeordnet.": {
+    "en": "No court members assigned yet.",
+    "da": "Der er endnu ingen Court Members tilknyttet."
+  },
+  "Kontaktdaten speichern": {
+    "en": "Save contact details",
+    "da": "Gem kontaktoplysninger"
+  },
+  "Einladungslink": {
+    "en": "Invitation link",
+    "da": "Invitationslink"
+  },
+  "Gib den Link sicher an die eingeladene Person weiter. Er gilt 72 Stunden.": {
+    "en": "Share the link securely with the recipient. It is valid for 72 hours.",
+    "da": "Del linket sikkert med modtageren. Det er gyldigt i 72 timer."
+  },
+  "Bestehenden JSCAN-Nutzer als Court Buddy zuordnen": {
+    "en": "Assign an existing JSCAN account as Court Buddy",
+    "da": "Tildel en eksisterende JSCAN-konto som Court Buddy"
+  },
+  "JSCAN-Nutzer": {
+    "en": "JSCAN user",
+    "da": "JSCAN-bruger"
+  },
+  "Court Buddy zuordnen": {
+    "en": "Assign Court Buddy",
+    "da": "Tildel Court Buddy"
+  },
+  "Court Member einladen": {
+    "en": "Invite court member",
+    "da": "Invitér Court Member"
+  },
+  "Court Buddy anlegen": {
+    "en": "Create Court Buddy",
+    "da": "Opret Court Buddy"
+  },
+  "Einladungslink erstellen": {
+    "en": "Create invitation link",
+    "da": "Opret invitationslink"
+  },
+  "Organisation": {
+    "en": "Organisation",
+    "da": "Organisation"
+  },
+  "Adresse": {
+    "en": "Address",
+    "da": "Adresse"
+  },
+  "Beschreibung": {
+    "en": "Description",
+    "da": "Beskrivelse"
+  },
+  "Administration": {
+    "en": "Administration",
+    "da": "Administration"
+  },
+  "Neuen Einladungslink erstellen": {
+    "en": "Create a new invitation link",
+    "da": "Opret et nyt invitationslink"
+  },
+  "Link kopieren": {
+    "en": "Copy link",
+    "da": "Kopiér link"
+  },
+  "Link kopiert.": {
+    "en": "Link copied.",
+    "da": "Link kopieret."
+  },
+  "Der Link wird nicht automatisch per E-Mail versendet. Kopiere ihn und sende ihn an die eingeladene Person.": {
+    "en": "The link is not emailed automatically. Copy it and send it to the invited person.",
+    "da": "Linket sendes ikke automatisk via e-mail. Kopiér det og send det til den inviterede person."
+  },
+  "KI-Einladung für Outlook vorbereiten": {
+    "en": "Prepare AI invitation for Outlook",
+    "da": "Forbered AI-invitation til Outlook"
+  },
+  "Einladung wird formuliert …": {
+    "en": "Writing your invitation …",
+    "da": "Skriver din invitation …"
+  },
+  "Einladung prüfen und bearbeiten": {
+    "en": "Review and edit invitation",
+    "da": "Gennemse og rediger invitation"
+  },
+  "In Outlook / E-Mail-App öffnen": {
+    "en": "Open in Outlook / email app",
+    "da": "Åbn i Outlook / e-mailapp"
+  },
+  "E-Mail-Text kopieren": {
+    "en": "Copy email text",
+    "da": "Kopiér e-mailtekst"
+  },
+  "Öffnet dein Standard-Mailprogramm. Stelle Outlook als Standard ein. Erst dort auf Senden klicken.": {
+    "en": "Opens your default email app. Set Outlook as default. Click Send there to send the invitation.",
+    "da": "Åbner din standardapp til e-mail. Vælg Outlook som standard. Klik på Send dér for at sende invitationen."
+  },
+  "Entwurf bereit. Noch keine E-Mail versendet.": {
+    "en": "Draft ready. No email has been sent yet.",
+    "da": "Kladde klar. Ingen e-mail er sendt endnu."
+  },
+  "Deine Courts": {
+    "en": "Your courts",
+    "da": "Dine courts"
+  },
+  "Deine Bestellanfrage": {
+    "en": "Your order request",
+    "da": "Din bestillingsforespørgsel"
+  },
+  "Glanzgrad": {
+    "en": "Sheen",
+    "da": "Glans"
+  },
+  "Farbe": {
+    "en": "Colour",
+    "da": "Farve"
+  },
+  "Gebindegröße": {
+    "en": "Pack size",
+    "da": "Emballagestørrelse"
+  },
+  "Anzahl Gebinde eingeben": {
+    "en": "Enter number of packs",
+    "da": "Indtast antal emballager"
+  },
+  "Menge aus Fläche berechnen": {
+    "en": "Calculate from floor area",
+    "da": "Beregn ud fra areal"
+  },
+  "Menge aus Linien berechnen": {
+    "en": "Calculate from court lines",
+    "da": "Beregn ud fra linjer"
+  },
+  "Mengenbestimmung": {
+    "en": "Quantity calculation",
+    "da": "Mængdeberegning"
+  },
+  "Anzahl Gebinde": {
+    "en": "Number of packs",
+    "da": "Antal emballager"
+  },
+  "Fläche (m²)": {
+    "en": "Area (m²)",
+    "da": "Areal (m²)"
+  },
+  "Anzahl Aufträge": {
+    "en": "Number of coats",
+    "da": "Antal lag"
+  },
+  "Linienlänge (m)": {
+    "en": "Line length (m)",
+    "da": "Linjelængde (m)"
+  },
+  "Linienbreite (cm)": {
+    "en": "Line width (cm)",
+    "da": "Linjebredde (cm)"
+  },
+  "Berechnen und zur Anfrage hinzufügen": {
+    "en": "Calculate and add to request",
+    "da": "Beregn og tilføj til forespørgsel"
+  },
+  "Bedarf ca.": {
+    "en": "Estimated need",
+    "da": "Anslået behov"
+  },
+  "Maximal 50 Positionen pro Anfrage.": {
+    "en": "Maximum 50 items per request.",
+    "da": "Maksimalt 50 poster pr. forespørgsel."
+  },
+  "Richtwerte ohne zusätzliche Reserve. Es wird auf volle Gebinde aufgerundet. Bitte prüfe die ausgewählten Positionen.": {
+    "en": "Estimates without extra allowance. Quantities are rounded up to full packs. Please review your selected items.",
+    "da": "Vejledende mængder uden ekstra reserve. Der rundes op til hele emballager. Kontrollér de valgte poster."
+  },
+  "120 m × 5 cm ≈ 1 L. Flächen: 6–8 m²/L; Gebindeplanung mit 6 m²/L.": {
+    "en": "120 m × 5 cm ≈ 1 L. Areas: 6–8 m²/L; packs calculated at 6 m²/L.",
+    "da": "120 m × 5 cm ≈ 1 L. Arealer: 6–8 m²/L; emballager beregnes ved 6 m²/L."
+  },
+  "8 m²/L je Auftrag. Clear: 1 Auftrag; White/Nordic: 1 oder 2 Aufträge.": {
+    "en": "8 m²/L per coat. Clear: 1 coat; White/Nordic: 1 or 2 coats.",
+    "da": "8 m²/L pr. lag. Clear: 1 lag; White/Nordic: 1 eller 2 lag."
+  },
+  "10 m²/L je Auftrag. Gebinde inklusive Härter.": {
+    "en": "10 m²/L per coat. Packs include hardener.",
+    "da": "10 m²/L pr. lag. Emballager inkluderer hærder."
+  },
+  "Wähle in Outlook courtbuddy@sposearch.de als Absender. Das Postfach muss dort eingerichtet sein.": {
+    "en": "Select courtbuddy@sposearch.de as the sender in Outlook. The mailbox must be configured there.",
+    "da": "Vælg courtbuddy@sposearch.de som afsender i Outlook. Postkassen skal være konfigureret dér."
+  },
+  "Bitte lade die Seite neu und wähle die Gebindegröße aus.": {
+    "en": "Please reload the page and select a pack size.",
+    "da": "Genindlæs siden og vælg emballagestørrelse."
+  },
+  "Ultramatt": {
+    "en": "Ultra matt",
+    "da": "Ultramat"
+  },
+  "Matt": {
+    "en": "Matt",
+    "da": "Mat"
+  },
+  "Seidenglanz": {
+    "en": "Silk matt",
+    "da": "Halvblank"
+  },
+  "Court löschen": {
+    "en": "Delete court",
+    "da": "Slet court"
+  },
+  "Court Member löschen": {
+    "en": "Delete Court Member",
+    "da": "Slet Court Member"
+  },
+  "Dieser Court und alle zugehörigen Dateien werden endgültig gelöscht.": {
+    "en": "This court and all its files will be permanently deleted.",
+    "da": "Denne court og alle dens filer slettes permanent."
+  },
+  "Dieses Kundenkonto, alle zugehörigen Courts, Dateien und offenen Court-Anfragen werden endgültig gelöscht.": {
+    "en": "This customer account, all its courts, files and pending court requests will be permanently deleted.",
+    "da": "Denne kundekonto, alle tilknyttede courts, filer og afventende court-forespørgsler slettes permanent."
+  },
+  "Gib zur Bestätigung den Namen ein:": {
+    "en": "Type the name to confirm:",
+    "da": "Indtast navnet for at bekræfte:"
+  },
+  "Der Name stimmt nicht überein. Es wurde nichts gelöscht.": {
+    "en": "The name does not match. Nothing was deleted.",
+    "da": "Navnet stemmer ikke. Intet blev slettet."
+  },
+  "Bitte bestätige das Löschen mit dem angezeigten Namen.": {
+    "en": "Please confirm deletion with the displayed name.",
+    "da": "Bekræft sletningen med det viste navn."
+  },
+  "Gelöscht.": {
+    "en": "Deleted.",
+    "da": "Slettet."
+  },
+  "Court-Foto (JPG, PNG oder WebP, maximal 10 MB)": {
+    "en": "Court photo (JPG, PNG or WebP, maximum 10 MB)",
+    "da": "Court-foto (JPG, PNG eller WebP, højst 10 MB)"
+  },
+  "Court-Foto ersetzen": {
+    "en": "Replace court photo",
+    "da": "Udskift court-foto"
+  },
+  "Court-Foto hochladen": {
+    "en": "Upload court photo",
+    "da": "Upload court-foto"
+  },
+  "Bitte ein JPG-, PNG- oder WebP-Bild bis 10 MB und 50 Megapixel hochladen.": {
+    "en": "Please upload a JPG, PNG or WebP image up to 10 MB and 50 megapixels.",
+    "da": "Upload et JPG-, PNG- eller WebP-billede på højst 10 MB og 50 megapixel."
+  },
+  "Dein Zugang zu Projekten und Kontakten": {
+    "en": "Your access to projects and contacts",
+    "da": "Din adgang til projekter og kontakter"
+  },
+  "Dein Court. Dein Service. Dein persönlicher Court Buddy.": {
+    "en": "Your court. Your service. Your personal Court Buddy.",
+    "da": "Din court. Din service. Din personlige Court Buddy."
+  },
+  "Zum COURT-MEMBER Login": {
+    "en": "COURT-MEMBER login",
+    "da": "COURT-MEMBER login"
+  },
+  "Dein Junckers Court": {
+    "en": "Your Junckers court",
+    "da": "Din Junckers court"
+  },
+  "Dokumentenbibliothek": {
+    "en": "Document library",
+    "da": "Dokumentbibliotek"
+  },
+  "Hier findest du bald die Unterlagen zu deinem Court.": {
+    "en": "Your court documents will appear here.",
+    "da": "Dokumenterne til din court vises her."
+  },
+  "Dokumente durchsuchen": {
+    "en": "Search documents",
+    "da": "Søg i dokumenter"
+  },
+  "Name oder Dateityp": {
+    "en": "Name or file type",
+    "da": "Navn eller filtype"
+  },
+  "Zeichnungen & Pläne": {
+    "en": "Drawings & plans",
+    "da": "Tegninger og planer"
+  },
+  "Dokumente": {
+    "en": "Documents",
+    "da": "Dokumenter"
+  },
+  "Bilder": {
+    "en": "Images",
+    "da": "Billeder"
+  },
+  "Tabellen": {
+    "en": "Spreadsheets",
+    "da": "Regneark"
+  },
+  "Archive": {
+    "en": "Archives",
+    "da": "Arkiver"
+  },
+  "Herunterladen": {
+    "en": "Download",
+    "da": "Download"
+  },
+  "Keine passenden Dokumente.": {
+    "en": "No matching documents.",
+    "da": "Ingen matchende dokumenter."
+  },
+  "Court-Profilbild": {
+    "en": "Court profile photo",
+    "da": "Court-profilbillede"
+  },
+  "Ein Foto pro Court. Ein neues Foto ersetzt das bisherige Profilbild.": {
+    "en": "One photo per court. A new photo replaces this court’s previous profile photo.",
+    "da": "Ét foto pr. court. Et nyt foto erstatter denne courts tidligere profilbillede."
+  },
+  "Dokumente hinzufügen": {
+    "en": "Add documents",
+    "da": "Tilføj dokumenter"
+  },
+  "Foto nicht verfügbar": {
+    "en": "Photo unavailable",
+    "da": "Foto ikke tilgængeligt"
+  },
+  "Das Court-Profilbild konnte nicht geladen werden. Bitte die Seite neu laden oder das Foto erneut hochladen.": {
+    "en": "The court profile photo could not be loaded. Please reload the page or upload the photo again.",
+    "da": "Court-profilbilledet kunne ikke indlæses. Genindlæs siden eller upload billedet igen."
+  },
+  "Court-Profilbild gespeichert.": {
+    "en": "Court profile photo saved.",
+    "da": "Court-profilbillede gemt."
+  },
+  "Datei löschen": {
+    "en": "Delete file",
+    "da": "Slet fil"
+  },
+  "Diese Datei wird endgültig gelöscht.": {
+    "en": "This file will be permanently deleted.",
+    "da": "Denne fil slettes permanent."
+  },
+  "Profilbild löschen": {
+    "en": "Delete profile photo",
+    "da": "Slet profilbillede"
+  },
+  "Das Profilbild dieses Courts wird endgültig gelöscht.": {
+    "en": "This court’s profile photo will be permanently deleted.",
+    "da": "Denne courts profilbillede slettes permanent."
+  },
+  "Der Server konnte die Anfrage nicht verarbeiten.": {
+    "en": "The server could not process the request.",
+    "da": "Serveren kunne ikke behandle forespørgslen."
+  },
+  "8. Navigation, Sicherheit und Hilfe": {
+    "de": "8. Navigation, Sicherheit und Hilfe",
+    "en": "8. Navigation, security and help",
+    "da": "8. Navigation, sikkerhed og hjælp"
+  },
+  "JSCAN & COURT-MEMBER · Hilfe": {
+    "de": "JSCAN & COURT-MEMBER · Hilfe",
+    "en": "JSCAN & COURT-MEMBER · Help",
+    "da": "JSCAN & COURT-MEMBER · Hjælp"
+  },
+  "linkedin.help.8.1": {
+    "de": "Über JSCAN oben links gelangst du zurück zur Projektübersicht. Dein LinkedIn-Profil und deine Entwürfe gehören zu deinem persönlichen Konto. Auf dem Handy findest du die Bereichsauswahl oberhalb des Inhalts. Nach 12 Stunden Inaktivität musst du dich erneut anmelden; ein eingerichteter zweiter Faktor wird dabei abgefragt.",
+    "en": "Use JSCAN at the top left to return to the project overview. Your LinkedIn profile and drafts belong to your personal account. On mobile, section navigation appears above the content. After 12 hours of inactivity you must sign in again and complete your configured second factor.",
+    "da": "Brug JSCAN øverst til venstre for at vende tilbage til projektoversigten. Din LinkedIn-profil og dine udkast tilhører din personlige konto. På mobilen vises områdenavigationen over indholdet. Efter 12 timers inaktivitet skal du logge ind igen og bekræfte med din konfigurerede ekstra faktor."
+  },
+  "linkedin.help.8.2": {
+    "de": "Prüfe vor jeder Planung das verbundene LinkedIn-Konto, den Text, die Medien, Datum, Uhrzeit und Zeitzone. Ein eingeplanter Entwurf ist noch nicht veröffentlicht. Bei einer Fehlermeldung lies den Hinweis am Beitrag. Wenn eine Veröffentlichung unklar ist, prüfe zuerst auf LinkedIn, ob der Beitrag schon existiert, bevor du erneut planst.",
+    "en": "Before scheduling, check the connected LinkedIn account, text, media, date, time and time zone. A scheduled draft has not been published yet. If an error occurs, read the message beside the post. If publication is uncertain, check LinkedIn for the post before scheduling it again.",
+    "da": "Kontrollér den tilknyttede LinkedIn-konto, tekst, medier, dato, klokkeslæt og tidszone før planlægning. Et planlagt udkast er endnu ikke offentliggjort. Ved fejl skal du læse beskeden ved opslaget. Hvis offentliggørelsen er usikker, skal du først kontrollere LinkedIn, før du planlægger igen."
+  },
+  "linkedin.help.8.3": {
+    "de": "KI-Texte sind Vorschläge. Prüfe Fakten, Namen und Ton vor der Verwendung. Aktualisiere die Wissensdatenbank mit verlässlichen Unternehmensinformationen; gespeicherte Quellen werden bei passenden Textanfragen berücksichtigt. Ein Profilcheck liefert Vorschläge und ändert dein LinkedIn-Profil nicht automatisch. Weitere Anleitungen für JSCAN und COURT-MEMBER findest du über den Hilfe-Link oben.",
+    "en": "AI texts are suggestions. Check facts, names and tone before use. Keep the knowledge base up to date with reliable company information; saved sources inform relevant writing requests. A profile check provides suggestions and does not automatically change your LinkedIn profile. Use the help link above for JSCAN and COURT-MEMBER instructions.",
+    "da": "AI-tekster er forslag. Kontrollér fakta, navne og tone før brug. Hold vidensbasen opdateret med pålidelige virksomhedsoplysninger; gemte kilder bruges til relevante skriveopgaver. Et profiltjek giver forslag og ændrer ikke automatisk din LinkedIn-profil. Brug hjælpelinket ovenfor til vejledninger om JSCAN og COURT-MEMBER."
+  },
+  "Court-Foto (JPG, PNG, WebP oder HEIC, maximal 20 MB)": {
+    "en": "Court photo (JPG, PNG, WebP or HEIC, maximum 20 MB)",
+    "da": "Court-foto (JPG, PNG, WebP eller HEIC, højst 20 MB)"
+  },
+  "Bitte ein Foto bis 20 MB auswählen.": {
+    "en": "Please select a photo up to 20 MB.",
+    "da": "Vælg et foto på højst 20 MB."
+  },
+  "Ungültige Dateigröße.": {
+    "en": "Invalid file size.",
+    "da": "Ugyldig filstørrelse."
+  },
+  "Die Datei ist zu groß.": {
+    "en": "The file is too large.",
+    "da": "Filen er for stor."
+  },
+  "Dieses Bildformat wird nicht unterstützt. Bitte JPG, PNG, WebP oder HEIC verwenden.": {
+    "en": "This image format is not supported. Please use JPG, PNG, WebP or HEIC.",
+    "da": "Dette billedformat understøttes ikke. Brug JPG, PNG, WebP eller HEIC."
+  },
+  "Das Bild hat mehr als 50 Megapixel. Bitte vorher verkleinern.": {
+    "en": "The image exceeds 50 megapixels. Please resize it first.",
+    "da": "Billedet overstiger 50 megapixel. Formindsk det først."
+  },
+  "Das Bild konnte nicht verarbeitet werden. Bitte als JPG oder PNG exportieren und erneut versuchen.": {
+    "en": "The image could not be processed. Please export it as JPG or PNG and try again.",
+    "da": "Billedet kunne ikke behandles. Eksportér det som JPG eller PNG og prøv igen."
+  },
+  "Uninteressant": {
+    "en": "Not interesting",
+    "da": "Ikke interessant"
+  },
+  "Dieses Projekt dauerhaft für den gesamten Suchbereich ausblenden?": {
+    "en": "Permanently hide this project for everyone in this search workspace?",
+    "da": "Skjul dette projekt permanent for alle i dette søgeområde?"
+  },
+  "Check on LinkedIn": {
+    "en": "Check on LinkedIn",
+    "da": "Tjek på LinkedIn"
+  },
+  "Projekt-History": {
+    "en": "Project history",
+    "da": "Projekthistorik"
+  },
+  "Recherche aktualisiert": {
+    "en": "Research updated",
+    "da": "Research opdateret"
+  },
+  "Jetzt posten": {
+    "en": "Post now",
+    "da": "Udgiv nu"
+  },
+  "Diesen Beitrag jetzt öffentlich auf deinem LinkedIn-Profil veröffentlichen?": {
+    "en": "Publish this post publicly on your LinkedIn profile now?",
+    "da": "Udgiv dette opslag offentligt på din LinkedIn-profil nu?"
+  },
+  "Deine LinkedIn-Übersicht": {
+    "en": "Your LinkedIn overview",
+    "da": "Dit LinkedIn-overblik"
+  },
+  "Nächster Beitrag": {
+    "en": "Next post",
+    "da": "Næste opslag"
+  },
+  "Termin erreicht – Veröffentlichungsstatus im Redaktionsplan prüfen.": {
+    "en": "Scheduled time reached — check the publication status in the editorial calendar.",
+    "da": "Tidspunktet er nået — tjek udgivelsesstatus i redaktionsplanen."
+  },
+  "Noch kein Beitrag mit Uhrzeit eingeplant.": {
+    "en": "No post scheduled with a publication time yet.",
+    "da": "Intet opslag er planlagt med et tidspunkt endnu."
+  },
+  "Beiträge mit Handlungsbedarf": {
+    "en": "Posts requiring attention",
+    "da": "Opslag der kræver handling"
+  },
+  "LinkedIn-Postfach": {
+    "en": "LinkedIn inbox",
+    "da": "LinkedIn-indbakke"
+  },
+  "LinkedIn-Postfach öffnen": {
+    "en": "Open LinkedIn inbox",
+    "da": "Åbn LinkedIn-indbakke"
+  },
+  "Nachrichten können mit dieser LinkedIn-Anbindung nicht gelesen oder beantwortet werden. Öffne dafür dein LinkedIn-Postfach.": {
+    "en": "This LinkedIn connection cannot read or reply to messages. Open your LinkedIn inbox to do so.",
+    "da": "Denne LinkedIn-forbindelse kan ikke læse eller besvare beskeder. Åbn din LinkedIn-indbakke for at gøre det."
+  },
+  "Zurück zu deinen Courts": {
+    "en": "Back to your courts",
+    "da": "Tilbage til dine courts"
+  },
+  "Dein Court": {
+    "en": "Your court",
+    "da": "Din court"
+  },
+  "Court Buddy · Telefon": {
+    "en": "Court Buddy · Phone",
+    "da": "Court Buddy · Telefon"
+  },
+  "linkedin.help.new": {
+    "de": "Die Übersicht zeigt den nächsten geplanten Beitrag und Probleme beim Veröffentlichen. Jetzt posten speichert deinen Entwurf und startet nach deiner Bestätigung die Veröffentlichung auf deinem verbundenen Profil. Der Server prüft die Warteschlange alle 15 Sekunden; Medien können länger dauern. Erfolgreiche Beiträge landen im Archiv. Dein LinkedIn-Postfach öffnest du über den Link; Nachrichten lesen und beantworten ist mit dieser Anbindung nur direkt bei LinkedIn möglich. Profil steht über Hilfe; Mein Konto und Abmelden findest du oben rechts.",
+    "en": "The overview shows the next scheduled post and publishing issues. Post now saves your draft and, after confirmation, queues publication on your connected profile. The server checks the queue every 15 seconds; media can take longer. Successful posts move to Archive. Open your LinkedIn inbox using the link; this connection supports reading and replying to messages only on LinkedIn itself. Profile is above Help; My account and Sign out are at the top right.",
+    "da": "Oversigten viser det næste planlagte opslag og udgivelsesproblemer. Udgiv nu gemmer dit udkast og sætter efter din bekræftelse udgivelsen på din tilknyttede profil i kø. Serveren tjekker køen hvert 15. sekund; medier kan tage længere tid. Udgivne opslag flyttes til Arkiv. Åbn LinkedIn-indbakken via linket; med denne forbindelse læses og besvares beskeder direkte på LinkedIn. Profil står over Hjælp; Min konto og Log ud findes øverst til højre."
+  },
+  "Hier siehst du deine CRM-Projekte. Prüfe passende Profile und gemeinsame Kontakte direkt in LinkedIn.": {
+    "en": "Here you can see your CRM projects. Check matching profiles and mutual connections directly on LinkedIn.",
+    "da": "Her kan du se dine CRM-projekter. Tjek relevante profiler og fælles forbindelser direkte på LinkedIn."
+  },
+  "Aktionen": {
+    "en": "Actions",
+    "da": "Handlinger"
+  },
+  "Beiträge finden": {
+    "en": "Find posts",
+    "da": "Find opslag"
+  },
+  "Beitrag auswählen": {
+    "en": "Choose a post",
+    "da": "Vælg et opslag"
+  },
+  "Vorschlag prüfen": {
+    "en": "Review suggestions",
+    "da": "Gennemgå forslag"
+  },
+  "Engagement · Beiträge finden": {
+    "en": "Engagement · Find posts",
+    "da": "Engagement · Find opslag"
+  },
+  "Suche nach Themen, zu denen du einen hilfreichen Beitrag leisten kannst. Die Ergebnisse öffnen sich direkt auf LinkedIn.": {
+    "en": "Search for topics where you can make a useful contribution. Results open directly on LinkedIn.",
+    "da": "Søg efter emner, hvor du kan bidrage med noget nyttigt. Resultaterne åbnes direkte på LinkedIn."
+  },
+  "Zum Beispiel: Sporthallenbau, Sportboden, Nachhaltigkeit": {
+    "en": "For example: sports hall construction, sports flooring, sustainability",
+    "da": "For eksempel: idrætshaller, sportsgulve, bæredygtighed"
+  },
+  "Engagement-Modus": {
+    "en": "Engagement mode",
+    "da": "Engagement-tilstand"
+  },
+  "Reaktions- und Kommentarvorschläge": {
+    "en": "Reaction and comment suggestions",
+    "da": "Forslag til reaktioner og kommentarer"
+  },
+  "Automatische Reaktion – nicht verfügbar": {
+    "en": "Automatic reaction — unavailable",
+    "da": "Automatisk reaktion — ikke tilgængelig"
+  },
+  "Automatische Reaktion mit Kommentarvorschlag – nicht verfügbar": {
+    "en": "Automatic reaction with comment suggestion — unavailable",
+    "da": "Automatisk reaktion med kommentarforslag — ikke tilgængelig"
+  },
+  "Vollautomatisch – nicht verfügbar": {
+    "en": "Fully automatic — unavailable",
+    "da": "Fuldautomatisk — ikke tilgængelig"
+  },
+  "Die aktuelle Anbindung kann keine LinkedIn-Beiträge per Stichwort abrufen oder automatisch darauf reagieren. Kommentare werden hier vorbereitet und von dir auf LinkedIn geprüft und veröffentlicht.": {
+    "en": "This connection cannot retrieve LinkedIn posts by keyword or react to them automatically. Prepare comments here, then review and publish them yourself on LinkedIn.",
+    "da": "Denne forbindelse kan ikke hente LinkedIn-opslag via søgeord eller reagere automatisk på dem. Forbered kommentarer her, og gennemgå og udgiv dem selv på LinkedIn."
+  },
+  "Stichwörter speichern": {
+    "en": "Save keywords",
+    "da": "Gem søgeord"
+  },
+  "Stichwörter für dein Konto gespeichert.": {
+    "en": "Keywords saved for your account.",
+    "da": "Søgeord gemt for din konto."
+  },
+  "Beiträge auf LinkedIn suchen": {
+    "en": "Search posts on LinkedIn",
+    "da": "Søg efter opslag på LinkedIn"
+  },
+  "Engagement · Vorschläge vorbereiten": {
+    "en": "Engagement · Prepare suggestions",
+    "da": "Engagement · Forbered forslag"
+  },
+  "Öffne einen passenden Beitrag auf LinkedIn und füge seinen Text hier ein. Die KI berücksichtigt dein gespeichertes Profil und passende Unternehmensinformationen.": {
+    "en": "Open a relevant post on LinkedIn and paste its text here. AI uses your saved profile and relevant company information.",
+    "da": "Åbn et relevant opslag på LinkedIn, og indsæt teksten her. AI bruger din gemte profil og relevante virksomhedsoplysninger."
+  },
+  "Link zum LinkedIn-Beitrag (optional)": {
+    "en": "LinkedIn post link (optional)",
+    "da": "Link til LinkedIn-opslag (valgfrit)"
+  },
+  "Beitragstext von LinkedIn": {
+    "en": "Post text from LinkedIn",
+    "da": "Opslagstekst fra LinkedIn"
+  },
+  "Was möchtest du beitragen? (optional)": {
+    "en": "What would you like to contribute? (optional)",
+    "da": "Hvad vil du gerne bidrage med? (valgfrit)"
+  },
+  "Dein editierbarer Vorschlag": {
+    "en": "Your editable suggestion",
+    "da": "Dit redigerbare forslag"
+  },
+  "Originalbeitrag auf LinkedIn öffnen": {
+    "en": "Open original post on LinkedIn",
+    "da": "Åbn det oprindelige opslag på LinkedIn"
+  },
+  "Vorschlag kopieren": {
+    "en": "Copy suggestion",
+    "da": "Kopiér forslag"
+  },
+  "Kopiert. Prüfe den Text vor dem Veröffentlichen auf LinkedIn.": {
+    "en": "Copied. Review the text before publishing it on LinkedIn.",
+    "da": "Kopieret. Gennemgå teksten, før du udgiver den på LinkedIn."
+  },
+  "Bitte den markierten Text manuell kopieren.": {
+    "en": "Please copy the selected text manually.",
+    "da": "Kopiér den markerede tekst manuelt."
+  },
+  "Vorschläge erstellen": {
+    "en": "Generate suggestions",
+    "da": "Opret forslag"
+  },
+  "Bitte einen gültigen LinkedIn-Link eingeben.": {
+    "en": "Please enter a valid LinkedIn link.",
+    "da": "Indtast et gyldigt LinkedIn-link."
+  },
+  "Entwurf – noch nicht veröffentlicht.": {
+    "en": "Draft — not published yet.",
+    "da": "Udkast — endnu ikke udgivet."
+  },
+  "Automatisches Engagement ist mit dieser Anbindung nicht verfügbar.": {
+    "en": "Automated engagement is not available with this connection.",
+    "da": "Automatisk engagement er ikke tilgængeligt med denne forbindelse."
+  },
+  "9. Aktionen und Engagement": {
+    "en": "9. Actions and engagement",
+    "da": "9. Handlinger og engagement"
+  },
+  "linkedin.help.engagement": {
+    "de": "Öffne Aktionen. Gib Stichwörter ein und speichere sie für dein Konto. Beiträge auf LinkedIn suchen öffnet die Suche in einem neuen Tab; JSCAN liest keine Ergebnisliste ein. Wähle dort einen relevanten Beitrag, kopiere seinen Text und füge ihn unter Vorschläge vorbereiten ein. Ergänze optional den Beitragslink und dein Anliegen. Vorschläge erstellen liefert eine passende Reaktion und zwei Kommentarentwürfe im Stil deines gespeicherten Profils. Bearbeite den Text, kopiere nur den gewünschten Kommentar und veröffentliche ihn selbst auf LinkedIn. Die automatische Reaktion und Vollautomatik sind nicht verfügbar. Der Bereich ist unabhängig vom automatischen Veröffentlichen deiner eigenen eingeplanten Beiträge.",
+    "en": "Open Actions. Enter keywords and save them for your account. Search posts on LinkedIn opens the search in a new tab; JSCAN does not import a results list. Select a relevant post there, copy its text and paste it under Prepare suggestions. Optionally add the post link and your intended contribution. Generate suggestions proposes a reaction and two comment drafts in the style of your saved profile. Edit the text, copy only the comment you want and publish it yourself on LinkedIn. Automatic reactions and fully automatic engagement are unavailable. This is separate from automatic publishing of your own scheduled posts.",
+    "da": "Åbn Handlinger. Indtast søgeord, og gem dem for din konto. Søg efter opslag på LinkedIn åbner søgningen i en ny fane; JSCAN importerer ikke en resultatliste. Vælg et relevant opslag dér, kopiér teksten, og indsæt den under Forbered forslag. Tilføj eventuelt opslagets link og dit formål. Opret forslag giver en reaktion og to kommentarudkast i din gemte profils stil. Redigér teksten, kopiér kun den ønskede kommentar, og udgiv den selv på LinkedIn. Automatiske reaktioner og fuldautomatisk engagement er ikke tilgængelige. Dette er adskilt fra automatisk udgivelse af dine egne planlagte opslag."
+  },
+  "linkedin.help.navigation": {
+    "de": "Auf dem Smartphone öffnet Menü die Bereichsauswahl; nach der Auswahl schließt es sich. Auf dem Computer stehen die Bereiche links. Die aktive Seite ist hervorgehoben. Mein Konto und Abmelden stehen oben. Profil steht direkt vor Hilfe. Dunkle Buttons kennzeichnen die Hauptaktion; Umrandungen stehen für weitere Aktionen. Nutze Tab für Tastaturnavigation und Escape zum Schließen des mobilen Menüs.",
+    "en": "On a phone, Menu opens the section list and closes after you choose one. On a computer, sections are on the left. The active page is highlighted. My account and Sign out are at the top. Profile appears directly before Help. Dark buttons indicate primary actions; outlined buttons offer other actions. Use Tab to navigate by keyboard and Escape to close the mobile menu.",
+    "da": "På telefonen åbner Menu sektionslisten og lukker efter dit valg. På computeren står sektionerne til venstre. Den aktive side er markeret. Min konto og Log ud står øverst. Profil står lige før Hjælp. Mørke knapper markerer hovedhandlingen; knapper med kant tilbyder andre handlinger. Brug Tab til tastaturnavigation og Escape til at lukke mobilmenuen."
+  },
+  "Produkt und Menge auswählen": {
+    "en": "Choose product options and quantity",
+    "da": "Vælg produktmuligheder og mængde"
+  },
+  "Wähle ein Produkt und füge die gewünschte Menge zu deiner Anfrage hinzu.": {
+    "en": "Choose a product and add the quantity you need to your enquiry.",
+    "da": "Vælg et produkt, og tilføj den ønskede mængde til din forespørgsel."
+  },
+  "Bilder, Video oder PDF": {
+    "en": "Images, video or PDF",
+    "da": "Billeder, video eller PDF"
+  },
+  "Bis zu 20 Bilder oder ein Video/PDF. Je Datei maximal 25 MB. Bilder werden als JPG bis 5 MB optimiert; GIFs werden als Standbild gespeichert.": {
+    "en": "Up to 20 images or one video/PDF. Maximum 25 MB per file. Images are optimised as JPG up to 5 MB; GIFs are saved as still images.",
+    "da": "Op til 20 billeder eller én video/PDF. Højst 25 MB pr. fil. Billeder optimeres til JPG på højst 5 MB; GIF gemmes som stillbilleder."
+  },
+  "Medienänderungen werden mit dem Beitrag gespeichert.": {
+    "en": "Media changes are saved when you save the post.",
+    "da": "Medieændringer gemmes, når du gemmer opslaget."
+  },
+  "Maximal 20 Bilder pro Beitrag.": {
+    "en": "Maximum 20 images per post.",
+    "da": "Højst 20 billeder pr. opslag."
+  },
+  "Bilder können nicht mit Video oder PDF kombiniert werden.": {
+    "en": "Images cannot be combined with a video or PDF.",
+    "da": "Billeder kan ikke kombineres med video eller PDF."
+  },
+  "Wähle Dateien mit höchstens 25 MB.": {
+    "en": "Choose files no larger than 25 MB each.",
+    "da": "Vælg filer på højst 25 MB hver."
+  },
+  "Vorschau nach dem Speichern verfügbar.": {
+    "en": "Preview available after saving.",
+    "da": "Forhåndsvisning er tilgængelig efter lagring."
+  },
+  "Medium entfernen? Eine geplante Veröffentlichung wird angehalten und muss erneut eingeplant werden.": {
+    "en": "Remove this attachment? Scheduled publication will be paused and must be scheduled again.",
+    "da": "Fjern dette medie? En planlagt udgivelse sættes på pause og skal planlægges igen."
+  },
+  "10. Bilder und Medien": {
+    "en": "10. Images and media",
+    "da": "10. Billeder og medier"
+  },
+  "linkedin.help.media": {
+    "de": "In Redaktion und beim Bearbeiten eines Beitrags kannst du bis zu 20 Bilder gleichzeitig oder nacheinander auswählen. Die Vorschau zeigt die Reihenfolge; das erste Bild steht auch bei LinkedIn zuerst. Entfernen unter einem Vorschaubild nimmt es aus dem Entwurf. Speichere den Beitrag, damit die Änderungen übernommen werden. JPG, PNG, GIF, WebP und unterstützte HEIC/HEIF-Dateien werden als JPEG mit höchstens 4096 Pixeln Seitenlänge und 5 MB gespeichert. GIFs werden zu Standbildern, transparente Stellen erhalten einen weißen Hintergrund. Die Uploadgrenze beträgt 25 MB pro Datei und 50 Megapixel pro Bild. Falls dein Browser ein Handyformat nicht anzeigen kann, erscheint die Vorschau nach dem Speichern. Alternativ ist ein einzelnes Video oder PDF bis 25 MB möglich, aber nicht zusammen mit Bildern. Im Redaktionsplan und auf der Übersicht siehst du dieselben Vorschaubilder. Entfernst du ein Medium direkt im Redaktionsplan, wird ein eingeplanter Beitrag in In Arbeit zurückgesetzt. Prüfe ihn und speichere Datum und Uhrzeit erneut. Bereits veröffentlichte Beiträge und laufende Veröffentlichungen können hier nicht mehr verändert werden.",
+    "en": "In Editorial and when editing a post, select up to 20 images together or add them one at a time. Previews show their order; the first image also appears first on LinkedIn. Remove beneath a preview removes it from the draft. Save the post to apply your changes. JPG, PNG, GIF, WebP and supported HEIC/HEIF files are saved as JPEG with a maximum side length of 4096 pixels and a maximum size of 5 MB. GIFs become still images and transparent areas become white. Upload limits are 25 MB per file and 50 megapixels per image. If your browser cannot display a phone image format, its preview appears after saving. Alternatively, attach one video or PDF up to 25 MB, without images. The editorial calendar and overview show the same previews. Removing an attachment directly in the calendar moves a scheduled post to In progress. Review it and save its date and time again. Published posts and posts currently being published cannot be changed here.",
+    "da": "I Redaktion og ved redigering af et opslag kan du vælge op til 20 billeder samtidigt eller tilføje dem enkeltvis. Forhåndsvisningerne viser rækkefølgen; det første billede vises også først på LinkedIn. Fjern under et billede fjerner det fra udkastet. Gem opslaget for at anvende ændringerne. JPG, PNG, GIF, WebP og understøttede HEIC/HEIF-filer gemmes som JPEG med højst 4096 pixels på den længste side og højst 5 MB. GIF bliver til stillbilleder, og gennemsigtige områder bliver hvide. Uploadgrænserne er 25 MB pr. fil og 50 megapixels pr. billede. Hvis browseren ikke kan vise et mobilformat, vises billedet efter lagring. Alternativt kan du vedhæfte én video eller PDF på højst 25 MB, uden billeder. Redaktionsplanen og oversigten viser samme forhåndsvisninger. Fjerner du et medie direkte i planen, flyttes et planlagt opslag til Under arbejde. Gennemgå det, og gem dato og tidspunkt igen. Udgivne opslag og igangværende udgivelser kan ikke ændres her."
+  },
+  "Vorschau konnte nicht geladen werden. Bitte neu laden.": {
+    "en": "Preview could not be loaded. Please reload.",
+    "da": "Forhåndsvisningen kunne ikke indlæses. Genindlæs siden."
+  },
+  "Link mit KI auslesen": {
+    "en": "Extract knowledge with AI",
+    "da": "Udtræk viden med AI"
+  },
+  "Link auslesen: Die KI wählt passende Fakten anhand deines gespeicherten Profils aus. Position und Firma kannst du unter Profil ergänzen.": {
+    "en": "Import a link: AI selects relevant facts using your saved profile. Add your position and company under Profile.",
+    "da": "Importér et link: AI vælger relevante fakta ud fra din gemte profil. Tilføj stilling og virksomhed under Profil."
+  },
+  "Vorhandenen Entwurf durch den Link-Import ersetzen?": {
+    "en": "Replace the current draft with the link import?",
+    "da": "Erstat det nuværende udkast med linkimporten?"
+  },
+  "Import fertig. Prüfe die Fakten und speichere den Eintrag, um ihn mit allen zu teilen.": {
+    "en": "Import complete. Check the facts and save the entry to share it with everyone.",
+    "da": "Import færdig. Kontrollér fakta og gem posten for at dele den med alle."
+  },
+  "Ergänze zuerst Position und Firma oder deinen Hintergrund unter Profil.": {
+    "en": "First add your position and company or background under Profile.",
+    "da": "Tilføj først stilling og virksomhed eller baggrund under Profil."
+  },
+  "Die Webseite konnte nicht gelesen werden. Nutze eine öffentliche HTML-Seite oder füge den Text manuell ein.": {
+    "en": "The webpage could not be read. Use a public HTML page or paste the text manually.",
+    "da": "Websiden kunne ikke læses. Brug en offentlig HTML-side eller indsæt teksten manuelt."
+  },
+  "LinkedIn-Name und Profilfoto wurden aktualisiert.": {
+    "en": "LinkedIn name and profile photo refreshed.",
+    "da": "LinkedIn-navn og profilfoto er opdateret."
+  },
+  "LinkedIn liefert über diese Verbindung keine Position, Firma, keinen Profilslogan und keinen Info-Text. Bitte kopiere diese Angaben aus deinem LinkedIn-Profil in die Felder unten und speichere sie. Bereits gespeicherte Angaben bleiben erhalten.": {
+    "en": "This LinkedIn connection does not provide your position, company, headline or About text. Copy these details from your LinkedIn profile into the fields below and save them. Previously saved details are preserved.",
+    "da": "Denne LinkedIn-forbindelse leverer ikke stilling, virksomhed, overskrift eller Om-tekst. Kopiér oplysningerne fra din LinkedIn-profil til felterne nedenfor og gem dem. Tidligere gemte oplysninger bevares."
+  },
+  "Diese Angaben werden nicht von LinkedIn übertragen. Bitte aus deinem Profil kopieren und speichern.": {
+    "en": "These details are not supplied by LinkedIn. Copy them from your profile and save.",
+    "da": "Disse oplysninger overføres ikke fra LinkedIn. Kopiér dem fra din profil og gem."
+  },
+  "Dieser Name wird aus deinem verbundenen LinkedIn-Profil übernommen.": {
+    "en": "This name comes from your connected LinkedIn profile.",
+    "da": "Dette navn kommer fra din tilknyttede LinkedIn-profil."
+  },
+  "Südamerika": {
+    "en": "South America",
+    "da": "Sydamerika"
+  },
+  "Alle Suchen verwenden die ausführliche Marktrecherche: kommunale Quellen, Presse, Architekten und gezielte Ansprechpartner-Recherche.": {
+    "en": "All searches use detailed market research: municipal sources, press, architects and targeted contact research.",
+    "da": "Alle søgninger bruger grundig markedsresearch: kommunale kilder, presse, arkitekter og målrettet kontaktresearch."
+  }
+}

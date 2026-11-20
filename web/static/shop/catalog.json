@@ -1,0 +1,123 @@
+{
+  "hp-sport-linemarking-11": {
+    "name": "HP SPORT LINEMARKING",
+    "page": "https://www.junckers.de/oberflachenprodukte/varekort/hp-sport-linemarking-11",
+    "image": "/shop/hp-sport-linemarking-11.jpg",
+    "variants": {
+      "RAL 9001 White": [
+        2.3
+      ],
+      "RAL 1021 Yellow": [
+        2.3
+      ],
+      "RAL 3027 Red": [
+        2.3
+      ],
+      "RAL 5005 Blue": [
+        2.3
+      ],
+      "RAL 6029 Green": [
+        2.3
+      ],
+      "RAL 9005 Black": [
+        2.3
+      ],
+      "Nordic": [
+        4.6
+      ]
+    },
+    "calculator": "lines",
+    "coverage": [
+      6,
+      8
+    ],
+    "checked": "2026-11-14",
+    "technicalPage": "https://www.junckers.de/massivholzdielen/empfehlungen/technische-empfehlungen/produktdatenblatter/f-oberflachenbehandlung/hp-sport-linemarking-f-8-1"
+  },
+  "hp800-sport": {
+    "name": "HP800 SPORT",
+    "page": "https://www.junckers.de/oberflachenprodukte/varekort/hp800-sport",
+    "image": "/shop/hp800-sport.jpg",
+    "variants": {
+      "Ultramatt": [
+        4.95,
+        24.2
+      ],
+      "Matt": [
+        4.95,
+        24.2
+      ],
+      "Seidenglanz": [
+        4.95,
+        24.2
+      ]
+    },
+    "calculator": "area",
+    "coverage": [
+      10,
+      10
+    ],
+    "checked": "2026-11-14",
+    "technicalPage": "https://www.junckers.de/massivholzdielen/empfehlungen/technische-empfehlungen/produktdatenblatter/f-oberflachenbehandlung/hp800-sport-f-8-2"
+  },
+  "neutralizer-21": {
+    "name": "NEUTRALIZER",
+    "page": "https://www.junckers.de/oberflachenprodukte/varekort/neutralizer-21",
+    "image": "/shop/neutralizer-21.jpg",
+    "variants": {
+      "Standard": [
+        1
+      ]
+    },
+    "checked": "2026-11-14",
+    "technicalPage": "https://www.junckers.de/massivholzdielen/empfehlungen/technische-empfehlungen/produktdatenblatter/f-oberflachenbehandlung/neutralizer-f-10-3"
+  },
+  "sport-cleaner-21": {
+    "name": "SPORT CLEANER",
+    "page": "https://www.junckers.de/oberflachenprodukte/varekort/sport-cleaner-21",
+    "image": "/shop/sport-cleaner-21.jpg",
+    "variants": {
+      "Standard": [
+        5
+      ]
+    },
+    "checked": "2026-11-14",
+    "technicalPage": "https://www.junckers.de/massivholzdielen/empfehlungen/technische-empfehlungen/produktdatenblatter/f-oberflachenbehandlung/sport-cleaner-f-10-4"
+  },
+  "sport-resin-remover-21": {
+    "name": "SPORT RESIN REMOVER",
+    "page": "https://www.junckers.de/oberflachenprodukte/varekort/sport-resin-remover-21",
+    "image": "/shop/sport-resin-remover-21.jpg",
+    "variants": {
+      "Standard": [
+        5
+      ]
+    },
+    "checked": "2026-11-14",
+    "technicalPage": "https://www.junckers.de/massivholzdielen/empfehlungen/technische-empfehlungen/produktdatenblatter/f-oberflachenbehandlung/sport-resin-remover-f-8-10"
+  },
+  "wb-primer-11": {
+    "name": "WB PRIMER",
+    "page": "https://www.junckers.de/oberflachenprodukte/varekort/wb-primer-11",
+    "image": "/shop/wb-primer-11.jpg",
+    "variants": {
+      "Clear": [
+        2.5,
+        5
+      ],
+      "White": [
+        5
+      ],
+      "Nordic": [
+        5
+      ]
+    },
+    "calculator": "primer",
+    "coverage": [
+      8,
+      8
+    ],
+    "checked": "2026-11-14",
+    "technicalPage": "https://www.junckers.de/massivholzdielen/empfehlungen/technische-empfehlungen/produktdatenblatter/f-oberflachenbehandlung/wb-primer-f-5-3"
+  }
+}

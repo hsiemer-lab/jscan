@@ -1,0 +1,47 @@
+name: sposearch
+
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: web/selfhost/Dockerfile
+    restart: unless-stopped
+    environment:
+      HALLENRADAR_AUTH: accounts
+      HALLENRADAR_DB: /data/hallenradar.sqlite3
+      HALLENRADAR_WEB_ORIGIN: https://${HALLENRADAR_DOMAIN:-sposearch.de}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      HALLENRADAR_MODELL: ${HALLENRADAR_MODELL:-gpt-6-astra}
+      HALLENRADAR_ADMIN_EMAIL: ${HALLENRADAR_ADMIN_EMAIL:-}
+      LINKEDIN_CLIENT_ID: ${LINKEDIN_CLIENT_ID:-}
+      LINKEDIN_CLIENT_SECRET: ${LINKEDIN_CLIENT_SECRET:-}
+      LINKEDIN_API_VERSION: ${LINKEDIN_API_VERSION:-202609}
+      SMTP_HOST: ${SMTP_HOST:-smtp.ionos.de}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_USER: ${SMTP_USER:-siemer@sposearch.de}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-siemer@sposearch.de}
+      COURT_SMTP_HOST: ${COURT_SMTP_HOST:-smtp.ionos.de}
+      COURT_SMTP_PORT: ${COURT_SMTP_PORT:-465}
+      COURT_SMTP_USER: ${COURT_SMTP_USER:-courtbuddy@sposearch.de}
+      COURT_SMTP_PASSWORD: ${COURT_SMTP_PASSWORD:-}
+    volumes:
+      - ./data:/data:Z
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      HALLENRADAR_DOMAIN: ${HALLENRADAR_DOMAIN:-sposearch.de}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./web/selfhost/Caddyfile:/etc/caddy/Caddyfile:ro,Z
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
