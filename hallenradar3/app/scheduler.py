@@ -1,6 +1,7 @@
 """Background jobs.
 
 - every 2 hours: Google Alerts
+- Friday night: learn rules from the team's decisions (see search/learning.py)
 - every night (search hour): procurement portals, contact suggestions, automatic checks and
   follow-ups by the assistant, optionally a few extra search slots
 - weekend (from Saturday, search hour): web search over all regions from every configured angle;
@@ -14,7 +15,7 @@ import logging
 from . import digest, notify
 from .assistant import pipeline
 from .ai import AIError
-from .search import alerts, engine, portals
+from .search import alerts, engine, learning, portals
 
 log = logging.getLogger(__name__)
 ALERT_INTERVAL = 2 * 3600
@@ -85,6 +86,11 @@ class Scheduler:
                 if settings.search_slots_per_night and weekend_start(at, settings.search_hour) is None:
                     for slot in engine.next_slots(db, settings.search_slots_per_night, modes=list(settings.weekend_modes)):
                         await asyncio.to_thread(engine.run_slot, db, ai, slot["country"], slot["region"], slot["mode"])
+                if at.weekday() == 4 and learning.due(db):  # Friday night: learn before the weekend search
+                    try:
+                        await asyncio.to_thread(learning.run, db, ai)
+                    except (AIError, ValueError) as e:
+                        log.warning("learning failed: %s", e)
                 for project_id in pipeline.contact_candidates(db, settings.contacts_per_night):
                     await self._safe(pipeline.find_contacts, project_id)
                 for project_id in pipeline.auto_verify_candidates(db, settings.auto_verify_per_day):

@@ -27,8 +27,9 @@ header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; backgro
 #areas { display: flex; flex-wrap: wrap; gap: 8px; }
 #areas a { font-size: .875rem; padding: 10px 14px; min-height: 44px; border-radius: 10px; border: 1px solid var(--button-line);
   background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; }
-#areas a.area-home { border-color: transparent; background: transparent; font-size: 1rem; font-weight: 750; letter-spacing: .04em; padding: 10px 4px; }
-#areas a[aria-current="page"] { border-color: transparent; color: var(--accent); background: transparent; font-weight: 750; }
+/* All area buttons share the same frame; the current area is marked by colour, not by losing its frame. */
+#areas a.area-home { font-weight: 750; letter-spacing: .04em; }
+#areas a[aria-current="page"] { border-color: var(--accent); color: var(--accent); font-weight: 750; }
 #lang-slot { margin-left: auto; }
 #lang-slot select { width: auto; min-height: 44px; padding: 8px 12px; font-size: .875rem; }
 #account { display: flex; gap: 8px; align-items: center; }
@@ -90,7 +91,7 @@ legend { font-weight: 650; padding: 0 6px; }
 .card > :first-child, fieldset > legend + * { margin-top: 0; }
 .card > :last-child { margin-bottom: 0; }
 .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
-.metrics a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 24px; border-radius: var(--radius);
+.metrics a, .metrics > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 20px 24px; border-radius: var(--radius);
   background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--metric); color: var(--ink); text-decoration: none; }
 .metrics strong { font-size: 2rem; font-weight: 700; color: var(--green-ink); line-height: 1; }
 .metrics span { font-size: .9rem; color: var(--muted); }
@@ -215,3 +216,18 @@ section.contacts { margin-bottom: 28px; }
 .pill.seg-sport { background: #e3ecf7; color: #1d4f8a; }
 .pill.seg-wohnungsbau { background: #f3e9dc; color: #7a4a14; }
 .pill.seg-gewerblich { background: #ece6f4; color: #5a3a86; }
+.review-item { display: flex; flex-direction: column; gap: 6px; }
+/* COURT-MEMBER sign-in inside the dark block */
+.portal-dark label { color: #fffefa; }
+.portal-dark input { background: #fffefa; color: var(--ink); }
+.portal-dark button.link { color: #fffefa; }
+.portal-dark .primary { background: #fffefa; border-color: #fffefa; color: #202c26; }
+.portal-dark .primary:hover:not(:disabled) { background: #e8ece4; border-color: #e8ece4; }
+.portal-dark .meta { color: #d5dccf; }
+.portal-dark .card.ai-out { color: var(--ink); }
+details.card.review > summary { cursor: pointer; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 0; }
+details.card.review[open] > summary { margin-bottom: 14px; }
+tr.paused td { opacity: .6; }
+ul.rules { padding-left: 18px; }
+ul.rules li { margin: 4px 0; }
+button.small { min-height: 28px; padding: 2px 8px; font-size: .8rem; }

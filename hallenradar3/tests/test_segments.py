@@ -29,7 +29,7 @@ def test_monday_mail_names_the_segment(app, owner):
     upsert(app.state.hr.db, "DE", {"title": "Wohnquartier Am Hafen", "segment": "wohnungsbau", "relevance": 70}, ["https://h.de/1"], "websuche")
     digest.send(app.state.hr.db, None, app.state.hr.settings)
     body = app.state.hr.db.one("SELECT body FROM outbox")["body"]
-    assert "Wohnungsbau · Deutschland" in body
+    assert "WOHNUNGSBAU (1)" in body and "Wohnquartier Am Hafen" in body
 
 
 def test_search_scope_is_junckers_and_old_settings_still_work():

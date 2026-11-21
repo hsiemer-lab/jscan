@@ -50,12 +50,14 @@ def is_blocked(conn, country: str, fields: dict, urls: list[str]) -> bool:
 def block(db: Database, project_id: int, user_id: int | None, reason: str = "") -> dict:
     """Delete a project for everyone and keep it from coming back."""
     with db.tx() as conn:
-        project = conn.execute("SELECT id, country, title, city FROM projects WHERE id=?", (project_id,)).fetchone()
+        project = conn.execute("SELECT id, country, title, city, segment FROM projects WHERE id=?", (project_id,)).fetchone()
         if not project:
             raise ValueError("Projekt nicht gefunden.")
+        vias = ",".join(sorted({r["via"] for r in conn.execute("SELECT via FROM sources WHERE project_id=?", (project_id,))}))
         block_id = conn.execute(
-            "INSERT INTO blocked_projects (country, title, city, reason, user_id, created) VALUES (?,?,?,?,?,?)",
-            (project["country"], project["title"], project["city"], reason.strip()[:500], user_id, now())).lastrowid
+            "INSERT INTO blocked_projects (country, title, city, reason, user_id, created, vias, segment) VALUES (?,?,?,?,?,?,?,?)",
+            (project["country"], project["title"], project["city"], reason.strip()[:500], user_id, now(), vias,
+             project["segment"])).lastrowid
         for row in conn.execute("SELECT url FROM sources WHERE project_id=?", (project_id,)).fetchall():
             if normalize_url(row["url"]):
                 conn.execute("INSERT OR IGNORE INTO blocked_urls (url, block_id) VALUES (?,?)", (normalize_url(row["url"]), block_id))
@@ -81,10 +83,11 @@ def upsert(db: Database, country: str, fields: dict, urls: list[str], via: str) 
             created = False
         else:
             cur = conn.execute(
-                "INSERT INTO projects (title, country, relevance, first_seen, last_seen, updated, "
-                + ", ".join(FIELDS) + ") VALUES (?,?,?,?,?,?," + ",".join("?" * len(FIELDS)) + ")",
+                # new projects were judged with the current Junckers scope, so they count as reviewed
+                "INSERT INTO projects (title, country, relevance, first_seen, last_seen, updated, reviewed, "
+                + ", ".join(FIELDS) + ") VALUES (?,?,?,?,?,?,?," + ",".join("?" * len(FIELDS)) + ")",
                 (fields["title"].strip()[:300], country, max(0, min(100, int(fields.get("relevance") or 0))),
-                 ts, ts, ts, *[(fields.get(k) or "").strip() for k in FIELDS]))
+                 ts, ts, ts, ts, *[(fields.get(k) or "").strip() for k in FIELDS]))
             project_id = cur.lastrowid
             created = True
         for url in urls:

@@ -326,13 +326,27 @@ class Database:
         migrations = {
             "users": [("approved", "INTEGER NOT NULL DEFAULT 1"), ("regions", "TEXT NOT NULL DEFAULT ''"),
                       ("assistant", "INTEGER NOT NULL DEFAULT 0"), ("language", "TEXT NOT NULL DEFAULT 'de'"), ("court_buddy", "INTEGER NOT NULL DEFAULT 0"), ("phone", "TEXT NOT NULL DEFAULT ''"),
-                      ("weekly_mail", "INTEGER NOT NULL DEFAULT 1")],
+                      ("weekly_mail", "INTEGER NOT NULL DEFAULT 1"),
+                      ("mail_segments", "TEXT NOT NULL DEFAULT ''"),
+                      ("alerts_admin", "INTEGER NOT NULL DEFAULT 0")],  # owner lets a colleague manage alerts  # segments in the Monday mail ('' = all)
             # assigned_to: the person who has the project in their CRM (one per project, so nobody contacts twice)
             "projects": [("assigned_to", "INTEGER REFERENCES users(id) ON DELETE SET NULL"),
                          ("contacts_checked", "INTEGER NOT NULL DEFAULT 0"),  # last contact search
-                         ("segment", "TEXT NOT NULL DEFAULT ''")],  # sport, wohnungsbau or gewerblich
+                         ("segment", "TEXT NOT NULL DEFAULT ''"),  # sport, wohnungsbau or gewerblich
+                         # stock review against the Junckers scope: 0 = not yet checked; state '', 'passt' or 'zweifel'
+                         ("reviewed", "INTEGER NOT NULL DEFAULT 0"), ("review_state", "TEXT NOT NULL DEFAULT ''"),
+                         ("review_note", "TEXT NOT NULL DEFAULT ''")],
             "contacts": [("why", "TEXT NOT NULL DEFAULT ''"), ("is_primary", "INTEGER NOT NULL DEFAULT 0")],
             "drafts": [("user_id", "INTEGER REFERENCES users(id) ON DELETE SET NULL")],  # who the draft was written for
+            "outbox": [("account", "TEXT NOT NULL DEFAULT ''"), ("html", "TEXT NOT NULL DEFAULT ''"),
+                       ("reply_to", "TEXT NOT NULL DEFAULT ''")],
+            # search-term alerts: JSCAN polls Google News for the query in one market (country code)
+            "alert_feeds": [("query", "TEXT NOT NULL DEFAULT ''"), ("market", "TEXT NOT NULL DEFAULT ''"),
+                            # sorted by Claude: segment (sport/wohnungsbau/gewerblich/'') and a short topic
+                            ("segment", "TEXT NOT NULL DEFAULT ''"), ("topic", "TEXT NOT NULL DEFAULT ''"),
+                            ("created_by", "INTEGER REFERENCES users(id) ON DELETE SET NULL")],
+            # where a removed project had come from (for learning which channels bring noise)
+            "blocked_projects": [("vias", "TEXT NOT NULL DEFAULT ''"), ("segment", "TEXT NOT NULL DEFAULT ''")],  # '' = main mailbox, 'court' = Court Buddy mailbox
         }
         for table, columns in migrations.items():
             existing = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}

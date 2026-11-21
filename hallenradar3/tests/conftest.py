@@ -53,7 +53,7 @@ def fake():
 @pytest.fixture
 def app(tmp_path, fake):
     # translation runs in background threads; tests that want it switch it on themselves
-    settings = Settings(data_dir=tmp_path, scheduler=False, origin="https://test.example", translate=False, auto_contacts=False)
+    settings = Settings(data_dir=tmp_path, scheduler=False, origin="https://test.example", translate=False, auto_contacts=False, auto_sort=False)
     return create_app(settings, ai_client=fake)
 
 

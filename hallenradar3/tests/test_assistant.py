@@ -97,3 +97,29 @@ def test_profile_and_key(owner, app):
     assert owner.put("/api/ai-key", json={"key": "falsch"}).status_code == 502
     assert owner.put("/api/ai-key", json={"key": "sk-ant-test"}).status_code == 200
     assert (app.state.hr.settings.data_dir / ".anthropic-key").stat().st_mode & 0o077 == 0
+
+
+def test_draft_recipients_are_filled_from_known_contacts():
+    from app.assistant.pipeline import pick_recipient
+    contacts = [{"id": 1, "name": "Erika Muster", "role": "Leiterin Hochbauamt", "organisation": "Stadt A", "email": "e.muster@stadt-a.de"},
+                {"id": 2, "name": "", "role": "Vergabestelle", "organisation": "Stadt A", "email": "vergabe@stadt-a.de"},
+                {"id": 3, "name": "Jan Plan", "role": "Architekt", "organisation": "Büro B", "email": ""}]
+    assert pick_recipient(contacts, "Frau Dr. Erika Muster") == (1, "e.muster@stadt-a.de")
+    assert pick_recipient(contacts, "Erika Muster (Hochbauamt)") == (1, "e.muster@stadt-a.de")
+    assert pick_recipient(contacts, "Vergabestelle") == (2, "vergabe@stadt-a.de")
+    assert pick_recipient(contacts, "Irgendwer", "E.MUSTER@stadt-a.de") == (1, "e.muster@stadt-a.de")
+    assert pick_recipient(contacts, "Herr Jan Plan") == (3, "")          # known person, no public address
+    assert pick_recipient(contacts, "Erfundener Kontakt", "x@x.de") == (None, "")  # never someone else's address
+
+
+def test_contact_search_fills_open_drafts_without_address(app, owner):
+    from app.assistant.pipeline import fill_open_drafts
+    db = app.state.hr.db
+    project_id = make_project(app)
+    with db.tx() as conn:
+        cid = conn.execute("INSERT INTO contacts (project_id, name, email) VALUES (?,?,?)", (project_id, "Erika Muster", "")).lastrowid
+        conn.execute("INSERT INTO drafts (project_id, contact_id, purpose, channel, recipient, body, created) VALUES (?,?,?,?,?,?,?)",
+                     (project_id, cid, "erstkontakt", "email", "", "Guten Tag", 1))
+        conn.execute("UPDATE contacts SET email='e.muster@stadt-a.de' WHERE id=?", (cid,))
+        fill_open_drafts(conn, project_id)
+    assert db.one("SELECT recipient FROM drafts")["recipient"] == "e.muster@stadt-a.de"

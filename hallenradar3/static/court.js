@@ -229,7 +229,8 @@ function shop(data, selected, refresh) {
 }
 
 // ---------- Court Buddies and owner ----------
-function courtInviteBox(target, { link, name, email, language }, reset = false) {
+function courtInviteBox(target, { link, name, email, language, sent }, reset = false) {
+  if (sent) { target.replaceChildren(sentCard(name, email, link, reset)); target.scrollIntoView({ block: "nearest" }); return; }
   const texts = reset ? RESET_MAIL : INVITE_MAIL;
   const [subjectT, bodyT] = texts[language] || texts.de;
   const fill = (t) => t.replace("{area}", "COURT-MEMBER").replace("{name}", name).replace("{link}", link).replace("{me}", me.name);
@@ -262,18 +263,18 @@ function staffView(data, sub, query, refresh) {
     const form = h("form", { class: "card stack" }, ...memberFields({ buddy_id: me.id }, data, true),
       h("label", {}, "Sprache", h("select", { name: "language" }, ...Object.entries(LANGUAGE_NAMES).map(([c, n]) => h("option", { value: c, selected: c === LANG }, n)))),
       h("label", {}, "Region", h("select", { name: "region" }, ...REGION_KEYS.map((k) => h("option", { value: k }, regionName(k))))),
-      h("button", { class: "primary" }, "Einladungslink erstellen"));
+      h("button", { class: "primary" }, "Einladung senden"));
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       const v = formData(form);
       act(form.querySelector("button"), async () => {
         const r = await api("/api/court/members", { method: "POST", body: { ...v, buddy_id: v.buddy_id ? Number(v.buddy_id) : null } });
         form.reset();
-        courtInviteBox(out, { link: r.link, name: v.name, email: v.email, language: v.language });
+        courtInviteBox(out, { name: v.name, email: v.email, language: v.language, ...r });
       });
     });
     return render(h("h1", {}, "Court Member einladen"),
-      h("p", { class: "meta" }, "Der Kunde bekommt einen persönlichen Link, legt sein Passwort fest und sieht danach seine Courts, Dokumente, Service und J-SHOP."),
+      h("p", { class: "meta" }, "Der Kunde bekommt vom Court-Buddy-Postfach eine gestaltete Einladung mit persönlichem Link, legt sein Passwort fest und sieht danach seine Courts, Dokumente, Service und J-SHOP. Antworten landen bei dir."),
       out, form);
   }
   if (sub === "profil") {
@@ -352,7 +353,7 @@ function membersView(data, query, refresh) {
   render(h("p", { class: "meta" }, h("a", { href: "#court/mitglieder" }, "← Court Member")),
     h("h1", {}, m.name), h("p", { class: "meta" }, `${m.email}${m.activated ? "" : " · Einladung offen"}`),
     h("div", { class: "row" }, h("button", { onclick: (e) => act(e.currentTarget, async () => courtInviteBox(linkOut, await api(`/api/court/members/${m.user_id}/invite`, { method: "POST" }), !!m.activated)) },
-      m.activated ? "Link für neues Passwort" : "Neuen Einladungslink erstellen"),
+      m.activated ? "Link für neues Passwort senden" : "Einladung erneut senden"),
       m.email ? h("button", { onclick: () => openInMail(m.email, "", "") }, "E-Mail schreiben") : null),
     linkOut,
     h("div", { class: "card" }, h("h2", {}, "Kontaktdaten"), form),

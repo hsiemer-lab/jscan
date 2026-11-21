@@ -31,7 +31,11 @@ class Settings:
     translate: bool = field(default_factory=lambda: os.environ.get("HALLENRADAR_TRANSLATE", "1") == "1")
     # Opening a project without contacts starts the contact search right away
     auto_contacts: bool = field(default_factory=lambda: os.environ.get("HALLENRADAR_AUTO_CONTACTS", "1") == "1")
+    # New alerts are sorted into segment and topic by Claude right away
+    auto_sort: bool = field(default_factory=lambda: os.environ.get("HALLENRADAR_AUTO_SORT", "1") == "1")
     translate_model: str = field(default_factory=lambda: os.environ.get("HALLENRADAR_TRANSLATE_MODEL", "claude-haiku-5-5"))
+    # Stock review of existing projects against the Junckers scope (no web search, so a small model is enough)
+    review_model: str = field(default_factory=lambda: os.environ.get("HALLENRADAR_REVIEW_MODEL", "claude-haiku-5-5"))
     scheduler: bool = field(default_factory=lambda: os.environ.get("HALLENRADAR_SCHEDULER", "1") == "1")
     # How many (country, region) slots the nightly search processes.
     # Weekend: all regions from these angles (sport, wohnungsbau, gewerblich, architekten), from Saturday night.
@@ -55,6 +59,13 @@ class Settings:
     smtp_user: str = field(default_factory=lambda: os.environ.get("SMTP_USER", ""))
     smtp_password: str = field(default_factory=lambda: os.environ.get("SMTP_PASSWORD", ""))
     smtp_from: str = field(default_factory=lambda: os.environ.get("SMTP_FROM", ""))
+    # Court Buddy mailbox: system mails of the COURT-MEMBER area (notices about requests, customers'
+    # password links) come from here; without it they use the main mailbox above.
+    court_smtp_host: str = field(default_factory=lambda: os.environ.get("COURT_SMTP_HOST", "") or os.environ.get("SMTP_HOST", ""))
+    court_smtp_port: int = field(default_factory=lambda: _int("COURT_SMTP_PORT", 465))
+    court_smtp_user: str = field(default_factory=lambda: os.environ.get("COURT_SMTP_USER", ""))
+    court_smtp_password: str = field(default_factory=lambda: os.environ.get("COURT_SMTP_PASSWORD", ""))
+    court_smtp_from: str = field(default_factory=lambda: os.environ.get("COURT_SMTP_FROM", "") or os.environ.get("COURT_SMTP_USER", ""))
     notify_to: str = field(default_factory=lambda: os.environ.get("HALLENRADAR_NOTIFY_TO", ""))
     secure_cookies: bool = field(default_factory=lambda: os.environ.get("HALLENRADAR_ORIGIN", "").startswith("https://"))
 

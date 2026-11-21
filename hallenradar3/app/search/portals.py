@@ -22,6 +22,7 @@ from ..ai import AI, AIError
 from ..db import Database, now
 from ..regions import COUNTRIES, country_name
 from .merge import upsert
+from . import learning
 from .scope import RELEVANCE, SCOPE
 from .models import AlertVerdicts
 
@@ -337,7 +338,9 @@ def judge_pending(db: Database, ai: AI) -> dict:
             break
         payload = [{"index": i, "land": f"{it['country']} ({country_name(it['country'])})", "portal": PORTALS[it["portal"]],
                     "titel": it["title"], "text": it["snippet"]} for i, it in enumerate(items)]
-        verdicts = ai.extract("portale", JUDGE_SYSTEM, "Bekanntmachungen:\n" + json.dumps(payload, ensure_ascii=False), AlertVerdicts)
+        learned = learning.rules_text(db)
+        verdicts = ai.extract("portale", JUDGE_SYSTEM, (learned + "\n\n" if learned else "")
+                              + "Bekanntmachungen:\n" + json.dumps(payload, ensure_ascii=False), AlertVerdicts)
         by_index = {v.index: v for v in verdicts.items}
         for i, item in enumerate(items):
             verdict = by_index.get(i)

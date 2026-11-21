@@ -125,3 +125,76 @@ def test_requests_reach_the_buddy(app, owner):
 def test_team_cannot_invite_customers_without_buddy(owner):
     r = owner.post("/api/users", json={"email": "k@example.test", "name": "K", "role": "kunde", "regions": ["dach"]})
     assert r.status_code == 400
+
+
+def test_testkunde_command_creates_a_court_member_who_can_sign_in(app, owner, monkeypatch, capsys):
+    from fastapi.testclient import TestClient
+    from app import testkunde
+    settings = app.state.hr.settings
+    monkeypatch.setenv("HALLENRADAR_DATA", str(settings.data_dir))
+    monkeypatch.setenv("HALLENRADAR_ORIGIN", "https://test.example")
+    assert testkunde.main(["x"]) == 0
+    out = capsys.readouterr().out
+    assert "testkunde@test.example" in out
+    token = out.split("#einladung=")[1].split()[0]
+    customer = TestClient(app, headers={"x-hallenradar": "1"})
+    assert customer.post("/api/invite/accept", json={"token": token, "password": "kunden-passwort-1"}).status_code == 200
+    assert customer.post("/api/login", json={"email": "testkunde@test.example", "password": "kunden-passwort-1"}).status_code == 200
+    view = customer.get("/api/court").json()
+    assert view["view"] == "kunde" and [c["name"] for c in view["courts"]] == ["Testhalle"]
+    assert testkunde.main(["x"]) == 0 and "existiert bereits" in capsys.readouterr().out
+    assert testkunde.main(["x", "chef@example.test"]) == 1  # never turns a team account into a customer
+
+
+def test_court_mails_come_from_the_court_buddy_mailbox(app, owner):
+    from dataclasses import replace
+    from app import notify
+    db = app.state.hr.db
+    buddy, _ = setup_buddy(app, owner)
+    r = buddy.post("/api/court/members", json={"name": "SV Süd", "email": "sued@example.test", "company": "SV Süd"})
+    customer = accept(app, r.json()["link"], "sued@example.test")
+    customer.post("/api/court/requests", json={"kind": "service", "message": "Bitte Pflegeberatung"})
+    TestClient(app, headers=HEADERS).post("/api/password/forgot", json={"email": "sued@example.test"})
+    TestClient(app, headers=HEADERS).post("/api/password/forgot", json={"email": "chef@example.test"})
+    mails = db.all("SELECT recipient, subject, account FROM outbox ORDER BY id")
+    assert [(m["recipient"], m["account"]) for m in mails] == [
+        ("buddy@example.test", "court"), ("sued@example.test", "court"), ("chef@example.test", "")]
+    assert mails[1]["subject"] == "Junckers COURT-MEMBER: neues Passwort festlegen"
+
+    main = dict(smtp_host="smtp.example", smtp_user="jscan@example.test", smtp_password="x", smtp_from="jscan@example.test")
+    court = dict(court_smtp_host="smtp.example", court_smtp_user="courtbuddy@example.test", court_smtp_password="y",
+                 court_smtp_from="courtbuddy@example.test")
+    sent = []
+    # without a Court Buddy mailbox the main one is used
+    settings = replace(app.state.hr.settings, **main, court_smtp_user="", court_smtp_password="", court_smtp_from="")
+    assert notify.court_mailbox(settings) == ""
+    assert notify.deliver(db, settings, sender=lambda p, to, s, b: sent.append((p["from"], to))) == 3
+    assert {f for f, _ in sent} == {"jscan@example.test"}
+    # with it, COURT-MEMBER mails come from courtbuddy@
+    for to in ("buddy@example.test", "sued@example.test", "chef@example.test"):
+        notify.enqueue(db, to, "x", "y", account="court" if to != "chef@example.test" else "")
+    sent.clear()
+    settings = replace(app.state.hr.settings, **main, **court)
+    assert notify.court_mailbox(settings) == "courtbuddy@example.test"
+    notify.deliver(db, settings, sender=lambda p, to, s, b: sent.append((p["from"], to)))
+    assert sent == [("courtbuddy@example.test", "buddy@example.test"), ("courtbuddy@example.test", "sued@example.test"),
+                    ("jscan@example.test", "chef@example.test")]
+
+
+def test_court_members_sign_in_in_their_own_block(app, owner):
+    buddy, _ = setup_buddy(app, owner)
+    r = buddy.post("/api/court/members", json={"name": "SV West", "email": "west@example.test", "company": "SV West"})
+    accept(app, r.json()["link"], "west@example.test")
+    c = TestClient(app, headers=HEADERS)
+    customer = {"email": "west@example.test", "password": "kunden-passwort-1"}
+    wrong = c.post("/api/login", json={**customer, "area": "jscan"})
+    assert wrong.status_code == 400 and "COURT-MEMBER" in wrong.json()["detail"]
+    assert c.get("/api/me").json()["user"] is None  # no session from the wrong block
+    assert c.post("/api/login", json={**customer, "area": "court"}).status_code == 200
+    assert c.get("/api/me").json()["user"]["role"] == "kunde"
+
+    team = TestClient(app, headers=HEADERS)
+    chef = {"email": "chef@example.test", "password": "ein-langes-passwort"}
+    assert team.post("/api/login", json={**chef, "area": "court"}).status_code == 400
+    assert team.post("/api/login", json={**chef, "area": "jscan"}).status_code == 200
+    assert team.post("/api/login", json={**customer, "area": "court", "password": "falsch-falsch-1"}).status_code == 401

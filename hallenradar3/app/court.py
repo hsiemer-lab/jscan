@@ -16,7 +16,7 @@ from fastapi import Depends, HTTPException, Request, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel
 
-from . import auth, notify
+from . import auth, invitations, notify
 from .db import now
 from .regions import REGIONS
 
@@ -262,8 +262,15 @@ def mount(app, db, settings, state, current, owner, read_body, localize):
         region: str = "dach"
         buddy_id: int | None = None
 
-    def invite_link(user_id: int) -> str:
-        return f"{settings.origin.rstrip('/')}/#einladung={auth.create_invite(db, user_id)}"
+    def send_invite(member_id: int, inviter: dict, reset: bool) -> dict:
+        """Premium invitation from the Court Buddy mailbox; the link is returned for copying as well."""
+        result = invitations.send_court(db, settings, member_id, inviter, reset)
+        if result["sent"]:
+            try:
+                state.background(f"mail-court-invite-{member_id}", notify.deliver, db, settings)
+            except HTTPException:
+                pass
+        return result
 
     @app.post("/api/court/members")
     def add_member(body: Member, user=Depends(staff)):
@@ -273,7 +280,7 @@ def mount(app, db, settings, state, current, owner, read_body, localize):
         with db.tx() as conn:
             conn.execute("INSERT INTO court_members (user_id, buddy_id, company, phone, address) VALUES (?,?,?,?,?)",
                          (user_id, buddy["id"], _clean(body.company, 200), _clean(body.phone, 60), _clean(body.address, 500)))
-        return {"id": user_id, "link": invite_link(user_id)}
+        return {"id": user_id, **send_invite(user_id, user, reset=False)}
 
     @app.patch("/api/court/members/{member_id}")
     def change_member(member_id: int, body: Member, user=Depends(staff)):
@@ -288,8 +295,10 @@ def mount(app, db, settings, state, current, owner, read_body, localize):
 
     @app.post("/api/court/members/{member_id}/invite")
     def renew_invite(member_id: int, user=Depends(staff)):
-        member = managed_member(user, member_id)
-        return {"link": invite_link(member_id), "email": member["email"], "name": member["name"], "language": member["language"]}
+        managed_member(user, member_id)
+        # a customer who already set a password gets a link for a new one instead
+        active = db.one("SELECT pw_hash IS NOT NULL AS a FROM users WHERE id=?", (member_id,))["a"]
+        return send_invite(member_id, user, reset=bool(active))
 
     class Confirm(BaseModel):
         confirmation: str
@@ -440,7 +449,7 @@ def mount(app, db, settings, state, current, owner, read_body, localize):
             text = TEXTS["body"][lang].format(buddy=recipient["name"], name=user["name"], company=member["company"] or "–",
                                               kind=kind, court=f"{court['name']} ({court['location']})" if court else "–",
                                               text="\n".join(lines), link=settings.origin.rstrip("/") + "/#court/anfragen")
-            notify.enqueue(db, recipient["email"], subject, text)
+            notify.enqueue(db, recipient["email"], subject, text, account=notify.COURT)
             try:
                 state.background(f"mail-court-{cur.lastrowid}", notify.deliver, db, settings)
             except HTTPException:

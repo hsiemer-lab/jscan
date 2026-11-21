@@ -116,5 +116,14 @@ Neufassung von Grund auf. Alte Daten werden nicht übernommen. Der alte Code im
 10. Junckers-Bereiche ✔: Suche, Portale, Alerts und Assistent arbeiten nach einer gemeinsamen
    Abgrenzung (junckers.de/.com): Sport, Wohnungsbau und Gewerblich. Jedes Projekt trägt seinen
    Bereich (Filter im Radar, korrigierbar); die Wochenendsuche hat je Bereich einen Blickwinkel.
-11. Möglich: weitere Portale mit offener Schnittstelle (z. B. Mercado Público Chile mit Ticket,
+11. Alerts und Lernen ✔: Alarme zeilenweise anlegen – Suchbegriffe je Land (JSCAN fragt Google News
+   ab) oder Google-Alerts-Feeds –, pausieren, entfernen. Bestandsprüfung gegen die Junckers-Abgrenzung.
+   JSCAN lernt jeden Freitag aus den Entscheidungen des Teams (CRM, Kontakte, Gewinne vs. entfernte
+   Projekte mit Grund) Regeln und Suchbegriffe, die Websuche, Alerts, Portale und Bestandsprüfung
+   nutzen; der Inhaber sieht, streicht und ergänzt sie und sieht je Kanal Treffer und Rauschen.
+12. Premium-Mails ✔: Wochenmail in Kacheln (Kennzahlen, Projektkacheln mit Ansprechpartner, CRM-Block,
+   Bereiche je Person wählbar, Vorschau). Einladungen (Team vom Hauptpostfach, Court Member vom
+   Court-Buddy-Postfach), Passwort-Links und Freigaben als gestaltete Mails mit Reply-To. Eigener Reiter
+   Alerts mit Sortierung durch Claude und Recht „Alerts verwalten“.
+13. Möglich: weitere Portale mit offener Schnittstelle (z. B. Mercado Público Chile mit Ticket,
    ComprasMX), sobald sich zeigt, wo die Websuche Lücken lässt.

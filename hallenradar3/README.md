@@ -40,7 +40,9 @@ Schritt für Schritt, inklusive Ablösung des alten Systems: [UMSTELLUNG.md](UMS
    Dafür ist der Einrichtungscode aus dem Server-Log nötig: `docker compose logs app | grep Einrichtungscode`.
 4. Unter **Einstellungen** den Anthropic-API-Schlüssel (console.anthropic.com → API Keys) und
    das Absenderprofil eintragen.
-5. Unter **Quellen** Google-Alerts-Feeds hinzufügen und eine erste Suche starten.
+5. Unter **Quellen** Google-Alerts-Feeds hinzufügen und eine erste Suche starten. Dort prüft die
+   **Bestandsprüfung** vorhandene Projekte gegen die Junckers-Abgrenzung; zweifelhafte behältst
+   oder entfernst du mit einem Klick.
 6. Kollegen registrieren sich selbst auf der Startseite. Du bekommst dann eine E-Mail vom Server
    (Postfach aus `SMTP_…` in der `.env`) und gibst die Person unter **Team** frei oder lehnst sie ab.
    Ohne Freigabe ist keine Anmeldung möglich. Unter **Team** legst du per Haken fest, wer einen
@@ -49,7 +51,10 @@ Schritt für Schritt, inklusive Ablösung des alten Systems: [UMSTELLUNG.md](UMS
    Wer sein Passwort vergessen hat, fordert auf der Anmeldeseite einen Link an (Systemmail);
    alternativ erzeugst du unter **Team** einen **Passwort-Link** und schickst ihn über Outlook.
 
-7. LinkedIn: Client-ID und Secret deiner bestehenden LinkedIn-App in die `.env` eintragen. Die
+7. COURT-MEMBER-Mails: Hinweise an den Court Buddy und Passwort-Links für Kunden kommen vom
+   Court-Buddy-Postfach (`COURT_SMTP_…` in der `.env`, z. B. `courtbuddy@sposearch.de`). Ohne diese
+   Angaben nutzt JSCAN das Hauptpostfach. Unter **Mein Konto** siehst du, welches Postfach was sendet.
+8. LinkedIn: Client-ID und Secret deiner bestehenden LinkedIn-App in die `.env` eintragen. Die
    Redirect-URL bleibt `https://sposearch.de/api/editorial/linkedin-callback`, in der App muss also
    nichts geändert werden. Danach verbindet jede Person unter **LinkedIn → Profil** ihr eigenes Konto.
 
@@ -60,13 +65,18 @@ API-Schlüssel), z. B. nachts mit `sqlite3 data/hallenradar.sqlite3 ".backup /pf
 
 ## Automatischer Ablauf
 
-- Alle zwei Stunden: Google Alerts.
+- Alle zwei Stunden: Alerts – Suchbegriffe, die JSCAN selbst bei Google News abfragt, und
+  RSS-Feeds aus Google Alerts (eigener Reiter **Alerts**: zeilenweise anlegen, von Claude nach Bereich
+  und Thema sortiert, mit Ausbeute je Alarm). Anlegen dürfen der Inhaber und Kollegen mit dem Recht
+  „Alerts verwalten“ (Haken unter **Team**; sie sehen die Websuche, starten sie aber nicht).
 - Jede Nacht: Vergabeportale (TED, simap.ch, PNCP, SECOP II: Sporthallen und Lose für Parkett/Holzboden),
   danach sucht JSCAN Ansprechpartner für neue Projekte (`HALLENRADAR_CONTACTS_PER_NIGHT`), der Assistent
   prüft neue Projekte und fasst fällige nach. Wer ein Projekt ohne Ansprechpartner öffnet, startet die
   Kontaktsuche sofort.
 - Wochenende ab Samstag 2 Uhr: Websuche über alle Regionen aus vier Blickwinkeln (Sport, Wohnungsbau,
   Gewerblich, Architekten und Wettbewerbe). Fortschritt wird gespeichert.
+- Freitag nachts: JSCAN lernt aus den Entscheidungen des Teams neue Regeln und Suchbegriffe
+  (**Quellen → Lernen**; Regeln streichen oder eigene ergänzen).
 - Montag 7 Uhr: Mail an jede Person mit Radar-Zugang mit den neuen Projekten ihrer Regionen
   (Systemmail; abbestellbar unter **Mein Konto**).
 

@@ -96,7 +96,7 @@ def register(db: Database, email: str, name: str, password: str, client: str, re
     return user_id
 
 
-def update_user(db: Database, user_id: int, regions=None, assistant=None, language=None, court_buddy=None):
+def update_user(db: Database, user_id: int, regions=None, assistant=None, language=None, court_buddy=None, alerts_admin=None):
     with db.tx() as conn:
         user = conn.execute("SELECT role FROM users WHERE id=?", (user_id,)).fetchone()
         if not user:
@@ -112,6 +112,8 @@ def update_user(db: Database, user_id: int, regions=None, assistant=None, langua
             conn.execute("UPDATE users SET court_buddy=? WHERE id=?", (int(bool(court_buddy)), user_id))
             if not court_buddy:  # their Court Members fall back to the owner until someone else takes them
                 conn.execute("UPDATE court_members SET buddy_id=NULL WHERE buddy_id=?", (user_id,))
+        if alerts_admin is not None and user["role"] == "kollege":
+            conn.execute("UPDATE users SET alerts_admin=? WHERE id=?", (int(bool(alerts_admin)), user_id))
         if language is not None:
             if language not in LANGUAGES:
                 raise AuthError(400, "Unbekannte Sprache.")
@@ -157,7 +159,7 @@ def request_reset(db: Database, email: str, client: str) -> tuple[dict, str] | N
                 raise AuthError(429, "Zu viele Anfragen. Bitte später erneut versuchen.")
             conn.execute("INSERT OR REPLACE INTO login_limits VALUES (?,?,?)",
                          (bucket, attempts, limit["until"] if limit and limit["until"] > now() else now() + 3600))
-    user = db.one("SELECT id, email, name, language FROM users WHERE email=? AND active=1 AND approved=1", (email,))
+    user = db.one("SELECT id, email, name, language, role FROM users WHERE email=? AND active=1 AND approved=1", (email,))
     if not user:
         return None
     return user, create_invite(db, user["id"], RESET_SECONDS)
@@ -222,13 +224,13 @@ def session_user(db: Database, token: str | None) -> dict | None:
     if not token:
         return None
     return db.one(
-        "SELECT u.id, u.email, u.name, u.role, u.regions, u.assistant, u.language, u.court_buddy, u.weekly_mail FROM sessions s JOIN users u ON u.id=s.user_id "
+        "SELECT u.id, u.email, u.name, u.role, u.regions, u.assistant, u.language, u.court_buddy, u.weekly_mail, u.mail_segments, u.alerts_admin FROM sessions s JOIN users u ON u.id=s.user_id "
         "WHERE s.token_hash=? AND s.expires>? AND u.active=1 AND u.approved=1", (_token_hash(token), now()))
 
 
 def list_users(db: Database):
     return db.all(
-        "SELECT u.id, u.email, u.name, u.role, u.active, u.approved, u.regions, u.assistant, u.court_buddy, u.language, u.created, (u.pw_hash IS NOT NULL) AS activated, "
+        "SELECT u.id, u.email, u.name, u.role, u.active, u.approved, u.regions, u.assistant, u.court_buddy, u.alerts_admin, u.language, u.created, (u.pw_hash IS NOT NULL) AS activated, "
         "EXISTS(SELECT 1 FROM invites i WHERE i.user_id=u.id AND i.expires>?) AS invite_open "
         "FROM users u ORDER BY u.approved, u.role, u.name", (now(),))
 

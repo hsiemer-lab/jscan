@@ -45,6 +45,8 @@ PLAN_SYSTEM = """Erstelle aus der Recherche ein Dossier im vorgegebenen Schema.
   (Sport: Leistungsverzeichnis, DIN EN 14904, FIBA/IHF-Zulassung, Sanierbarkeit; Wohnungsbau und
   Gewerblich: Massivholz, Lebensdauer und Abschleifbarkeit, Nachhaltigkeit wie EPD, FSC/PEFC,
   DGNB/BREEAM/LEED, Fußbodenheizung, Gestaltung).
+- Entwürfe nur an Personen aus decision_makers: recipient_name exakt wie dort, recipient_email die
+  dort belegte Adresse (sonst leer).
 - Entwürfe: höflich, kurz, persönlich, in der Landessprache des Empfängers, mit konkretem
   Projektbezug und einem klaren nächsten Schritt (kurzer Termin/Telefonat). Keine
   Übertreibungen, keine erfundenen Referenzen. Absenderangaben aus dem Absenderprofil."""
@@ -100,6 +102,42 @@ def worker(db: Database, project: dict) -> dict:
     """The person the assistant works for on this project: the assignee, otherwise the owner."""
     row = db.one("SELECT id, name, language FROM users WHERE id=?", (project["assigned_to"],)) if project.get("assigned_to") else None
     return row or db.one("SELECT id, name, language FROM users WHERE role='inhaber'") or {"id": 0, "name": "", "language": "de"}
+
+
+TITLES = {"herr", "frau", "dr", "prof", "dipl", "ing", "mag", "sr", "sra", "señor", "señora", "lic", "arq", "eng", "mr", "mrs", "ms"}
+
+
+def _name_key(text: str) -> str:
+    words = [w for w in "".join(c.lower() if c.isalnum() else " " for c in text or "").split() if w not in TITLES]
+    return " ".join(words)
+
+
+def pick_recipient(contacts: list[dict], name: str = "", email: str = "") -> tuple[int | None, str]:
+    """The stored (source-backed) contact a draft is meant for: by e-mail, name (titles ignored), role or
+    organisation. Returns (contact_id, e-mail); no match means no address – never someone else's."""
+    email = (email or "").strip().lower()
+    key = _name_key(name)
+    for test in (
+        lambda c: email and c["email"] and c["email"].lower() == email,
+        lambda c: key and c["name"] and _name_key(c["name"]) == key,
+        lambda c: key and c["name"] and len(_name_key(c["name"])) > 4 and (_name_key(c["name"]) in key or key in _name_key(c["name"])),
+        lambda c: key and not c["name"] and c["role"] and _name_key(c["role"]) == key,
+        lambda c: key and not c["name"] and c["organisation"] and _name_key(c["organisation"]) == key,
+    ):
+        found = next((c for c in contacts if test(c)), None)
+        if found:
+            return found["id"], found["email"] or ""
+    return None, ""
+
+
+def fill_open_drafts(conn, project_id: int):
+    """Give open drafts without address the address of their contact once one is known."""
+    contacts = [dict(r) for r in conn.execute("SELECT * FROM contacts WHERE project_id=?", (project_id,)).fetchall()]
+    for d in conn.execute("SELECT d.id, d.contact_id, c.name FROM drafts d LEFT JOIN contacts c ON c.id=d.contact_id "
+                          "WHERE d.project_id=? AND d.status='entwurf' AND d.channel='email' AND d.recipient=''", (project_id,)).fetchall():
+        by_id = next((c for c in contacts if c["id"] == d["contact_id"] and c["email"]), None)
+        if by_id:
+            conn.execute("UPDATE drafts SET recipient=? WHERE id=?", (by_id["email"], d["id"]))
 
 
 def get_profile(db: Database, user_id: int) -> dict:
@@ -161,21 +199,21 @@ def verify_and_plan(db: Database, ai: AI, project_id: int) -> dict:
     with db.tx() as conn:
         conn.execute("INSERT OR REPLACE INTO dossiers VALUES (?,?,?)",
                      (project_id, json.dumps(data, ensure_ascii=False), ts))
-        contact_ids = {}
         if people:  # keep contacts found earlier when the dossier names nobody
             conn.execute("DELETE FROM contacts WHERE project_id=?", (project_id,))
             conn.execute("UPDATE projects SET contacts_checked=? WHERE id=?", (ts, project_id))
         for i, p in enumerate(people):
-            cid = conn.execute(
+            conn.execute(
                 "INSERT INTO contacts (project_id, name, role, organisation, email, phone, source_url, why, is_primary) "
                 "VALUES (?,?,?,?,?,?,?,?,?)",
                 (project_id, p["name"], p["role"], p["organisation"], p["email"], p["phone"], p["source_url"],
-                 p.get("why", ""), int(i == 0))).lastrowid
-            contact_ids[(p["name"] or p["role"]).lower()] = (cid, p["email"])
-        conn.execute("DELETE FROM drafts WHERE project_id=? AND status='entwurf' AND purpose='erstkontakt'", (project_id,))
+                 p.get("why", ""), int(i == 0)))
+        stored = [dict(r) for r in conn.execute("SELECT * FROM contacts WHERE project_id=?", (project_id,)).fetchall()]
+        conn.execute("DELETE FROM drafts WHERE project_id=? AND status='entwurf' AND purpose='erstkontakt' AND user_id IS NULL",
+                     (project_id,))
         for d in dossier.drafts:
             # Only addresses a retrieved source shows publicly; the owner can edit before sending.
-            cid, email = contact_ids.get(d.recipient_name.lower(), (None, ""))
+            cid, email = pick_recipient(stored, d.recipient_name, d.recipient_email)
             conn.execute(
                 "INSERT INTO drafts (project_id, contact_id, purpose, channel, recipient, subject, body, suggested_date, created) "
                 "VALUES (?,?,?,?,?,?,?,?,?)",
@@ -232,6 +270,7 @@ def find_contacts(db: Database, ai: AI, project_id: int, language: str = "de") -
             conn.execute("INSERT OR IGNORE INTO sources (project_id, url, via, seen) VALUES (?,?,?,?)",
                          (project_id, p["source_url"], "kontaktsuche", ts))
         conn.execute("UPDATE projects SET contacts_checked=?, updated=? WHERE id=?", (ts, ts, project_id))
+        fill_open_drafts(conn, project_id)
         if not people:
             conn.execute("INSERT INTO notes (project_id, user_id, text, created) VALUES (?,?,?,?)",
                          (project_id, None, "Kontaktsuche: kein öffentlich belegter Ansprechpartner gefunden. " + result.note, ts))
@@ -293,10 +332,13 @@ def follow_up(db: Database, ai: AI, project_id: int) -> dict:
         f"Bisher gesendet:\n{json.dumps(history, ensure_ascii=False)}\n\n"
         f"Dossier:\n{dossier['data'] if dossier else '{}'}\n\nNeue Recherche:\n{research.text}",
         FollowUp, effort="medium")
-    contacts = db.all("SELECT id, name, email FROM contacts WHERE project_id=?", (project_id,))
-    match = next((c for c in contacts if c["name"] and c["name"].lower() == result.draft.recipient_name.lower()), None)
-    known = {c["email"] for c in contacts if c["email"]} | {h["recipient"] for h in history if h["recipient"]}
-    email = result.draft.recipient_email if result.draft.recipient_email in known else (match or {}).get("email", "")
+    contacts = db.all("SELECT * FROM contacts WHERE project_id=?", (project_id,))
+    cid, email = pick_recipient(contacts, result.draft.recipient_name, result.draft.recipient_email)
+    match = {"id": cid} if cid else None
+    if not email and result.draft.recipient_email.lower() in {h["recipient"].lower() for h in history if h["recipient"]}:
+        email = result.draft.recipient_email  # someone we already wrote to
+    if not email and history and history[0]["recipient"]:
+        email = history[0]["recipient"]  # a follow-up goes to whoever got the last mail
     ts = now()
     with db.tx() as conn:
         conn.execute(

@@ -22,10 +22,10 @@ from .db import Database, now
 from .regions import COUNTRIES, GROUPS, REGIONS, countries_for, parse_regions
 from . import court, notify, translate
 from .scheduler import Scheduler
-from .search import alerts, engine, portals
+from .search import alerts, engine, learning, portals, review
 from .search.scope import SEGMENTS
 from .search.sources import DIRECTORY, GENERAL, MODES
-from . import digest
+from . import digest, invitations
 
 log = logging.getLogger(__name__)
 STATIC = Path(__file__).resolve().parent.parent / "static"
@@ -153,6 +153,14 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
     def has_assistant(user) -> bool:
         return user["role"] == "inhaber" or (user["role"] == "kollege" and bool(user["assistant"]))
 
+    def can_manage_alerts(user) -> bool:
+        return user["role"] == "inhaber" or (user["role"] == "kollege" and bool(user.get("alerts_admin")))
+
+    def alerts_editor(user=Depends(current)):
+        if not can_manage_alerts(user):
+            raise HTTPException(403, "Alerts verwaltet der Inhaber oder wer dafür freigeschaltet ist.")
+        return user
+
     def assistant_user(user=Depends(current)):
         if not has_assistant(user):
             raise HTTPException(403, "Für dein Konto ist kein Assistent freigeschaltet.")
@@ -253,6 +261,7 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
     class Login(BaseModel):
         email: str
         password: str
+        area: str = ""  # "jscan" (team, upper block) or "court" (Court Members, lower block); empty = any
 
     class Setup(BaseModel):
         email: str
@@ -271,11 +280,13 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         flags = {}
         if user:
             user = {**user, "regions": parse_regions(user["regions"]), "assistant": has_assistant(user),
-                    "court_buddy": user["role"] == "inhaber" or bool(user["court_buddy"])}
+                    "court_buddy": user["role"] == "inhaber" or bool(user["court_buddy"]),
+                    "alerts_admin": can_manage_alerts(user)}
             flags["avatar"] = bool(db.one("SELECT 1 AS x FROM linkedin_avatars WHERE user_id=?", (user["id"],)))
             flags["ai"] = state.ai.configured()
         if user and user["role"] == "inhaber":
-            flags.update(mail=notify.configured(settings),
+            flags.update(mail=notify.configured(settings), court_mail=notify.court_mailbox(settings),
+                         main_mail=settings.smtp_from if notify.configured(settings) else "",
                          pending=db.one("SELECT COUNT(*) AS n FROM users WHERE approved=0")["n"])
         return {"user": user, "setup_needed": setup, **flags}
 
@@ -297,7 +308,16 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
 
     @app.post("/api/login")
     def login(body: Login, request: Request, response: Response):
-        set_cookie(response, auth.login(db, body.email, body.password, request.client.host if request.client else ""))
+        token = auth.login(db, body.email, body.password, request.client.host if request.client else "")
+        user = auth.session_user(db, token)
+        # Each area has its own sign-in block; a correct password in the wrong block gets a pointer, not a session.
+        if body.area == "court" and user["role"] != "kunde":
+            auth.logout(db, token)
+            raise HTTPException(400, "Dies ist die Anmeldung für Court Member. Das Team meldet sich oben bei JSCAN an.")
+        if body.area == "jscan" and user["role"] == "kunde":
+            auth.logout(db, token)
+            raise HTTPException(400, "Court Member melden sich unten im Bereich COURT-MEMBER an.")
+        set_cookie(response, token)
         return {"ok": True}
 
     @app.post("/api/logout")
@@ -339,7 +359,12 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         if found:
             user, token = found
             subject, text = notify.reset(user["language"], user["name"], f"{settings.origin.rstrip('/')}/#passwort={token}")
-            notify.enqueue(db, user["email"], subject, text)
+            if user["role"] == "kunde":  # Court Members hear from the Court Buddy mailbox, under the COURT-MEMBER name
+                subject, text = (x.replace("JSCAN-Konto", "COURT-MEMBER-Konto").replace("JSCAN", "Junckers COURT-MEMBER")
+                                 for x in (subject, text))
+            reset_link = f"{settings.origin.rstrip('/')}/#passwort={token}"
+            notify.enqueue(db, user["email"], subject, text, account=notify.COURT if user["role"] == "kunde" else "",
+                           html=invitations.styled(subject, text, reset_link, user["language"], court=user["role"] == "kunde"))
             try:
                 state.background(f"mail-reset-{user['id']}", notify.deliver, db, settings)
             except HTTPException:
@@ -535,6 +560,64 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
             raise HTTPException(409, f"{other} arbeitet an diesem Projekt. Bitte dort abstimmen.")
         from .search.merge import block
         block(db, project_id, user["id"], body.reason if body else "")
+        return {"ok": True}
+
+    # --- stock review: existing projects against the Junckers scope ------------------
+    @app.get("/api/review")
+    def review_status(user=Depends(owner)):
+        rows = review.doubtful(db)
+        pending = localize_titles(user, rows)
+        return {"pending": review.pending(db), "doubtful": rows, "job": state.jobs.get("bestandspruefung", ""),
+                "translating": pending}
+
+    @app.post("/api/review/run")
+    def review_run(_=Depends(owner)):
+        if not state.ai.configured():
+            raise HTTPException(400, "Bitte zuerst den Anthropic-API-Schlüssel hinterlegen.")
+        if not review.pending(db):
+            raise HTTPException(400, "Alle Projekte sind bereits geprüft.")
+        state.background("bestandspruefung", review.run, db, state.ai, settings.review_model)
+        return {"started": True}
+
+    @app.post("/api/review/{project_id}/keep")
+    def review_keep(project_id: int, _=Depends(owner)):
+        project_or_404(project_id)
+        review.keep(db, project_id)
+        return {"ok": True}
+
+    # --- learning: rules from the team's decisions, applied to every future search ----
+    @app.get("/api/learning")
+    def learning_state(_=Depends(owner)):
+        data = learning.signals(db)
+        return {**learning.state(db), "signals": {"good": len(data["good"]), "bad": len(data["bad"])},
+                "min_signals": learning.MIN_SIGNALS, "channels": learning.channel_stats(db),
+                "alerts": learning.alert_stats(db), "job": state.jobs.get("lernen", "")}
+
+    @app.post("/api/learning/run")
+    def learning_run(_=Depends(owner)):
+        if not state.ai.configured():
+            raise HTTPException(400, "Bitte zuerst den Anthropic-API-Schlüssel hinterlegen.")
+        data = learning.signals(db)
+        if len(data["good"]) + len(data["bad"]) < learning.MIN_SIGNALS:
+            raise HTTPException(400, f"Noch zu wenig Entscheidungen zum Lernen (mindestens {learning.MIN_SIGNALS}).")
+        state.background("lernen", learning.run, db, state.ai)
+        return {"started": True}
+
+    class Rule(BaseModel):
+        kind: str
+        text: str
+
+    @app.post("/api/learning/rule")
+    def learning_add(body: Rule, _=Depends(owner)):
+        try:
+            learning.add_rule(db, body.kind, body.text)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from None
+        return {"ok": True}
+
+    @app.post("/api/learning/strike")
+    def learning_strike(body: Rule, _=Depends(owner)):
+        learning.strike(db, body.kind, body.text)
         return {"ok": True}
 
     @app.get("/api/blocked")
@@ -799,17 +882,35 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
                 pass
         return {"queued": queued}
 
+    @app.post("/api/digest/preview")
+    def preview_digest(user=Depends(owner)):
+        """The owner's own Monday mail, right now, marked as preview; the weekly window does not move."""
+        digest.send(db, state.ai, settings, preview_for=user["id"])
+        try:
+            state.background("mail-digest-preview", notify.deliver, db, settings)
+        except HTTPException:
+            pass
+        return {"to": user["email"]}
+
     class WeeklyMail(BaseModel):
-        weekly_mail: bool
+        weekly_mail: bool | None = None
+        segments: list[str] | None = None
 
     @app.put("/api/me/weekly-mail")
     def weekly_mail(body: WeeklyMail, user=Depends(current)):
         with db.tx() as conn:
-            conn.execute("UPDATE users SET weekly_mail=? WHERE id=?", (int(body.weekly_mail), user["id"]))
+            if body.weekly_mail is not None:
+                conn.execute("UPDATE users SET weekly_mail=? WHERE id=?", (int(body.weekly_mail), user["id"]))
+            if body.segments is not None:
+                chosen = [s for s in SEGMENTS if s in body.segments]
+                if not chosen:
+                    raise HTTPException(400, "Bitte mindestens einen Bereich wählen.")
+                conn.execute("UPDATE users SET mail_segments=? WHERE id=?",
+                             ("" if len(chosen) == len(SEGMENTS) else ",".join(chosen), user["id"]))
         return {"ok": True}
 
     @app.post("/api/alerts/run")
-    def run_alerts(_=Depends(owner)):
+    def run_alerts(_=Depends(alerts_editor)):
         state.background("alerts", alerts.run, db, state.ai)
         return {"started": True}
 
@@ -830,14 +931,15 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
     @app.get("/api/runs")
     def runs(user=Depends(radar_user)):
         return {"runs": db.all("SELECT * FROM runs ORDER BY id DESC LIMIT 60"),
-                "jobs": {k: v for k, v in state.jobs.items() if k in ("suche", "alerts", "portale")},
+                "jobs": {k: v for k, v in state.jobs.items() if k in ("suche", "alerts", "portale", "alerts-sortieren")},
                 "coverage": db.all("SELECT country, region, mode, last_run FROM search_plan WHERE mode IN (%s) "
                                    "ORDER BY country, region, mode" % ",".join("?" * len(settings.weekend_modes)),
                                    list(settings.weekend_modes)),
                 "portals": portals.status(db),
                 "modes": {k: v["label"] for k, v in MODES.items()},
                 "weekend_modes": list(settings.weekend_modes),
-                "digest": {"hour": settings.digest_hour, "min_relevance": settings.digest_min_relevance},
+                "digest": {"hour": settings.digest_hour, "min_relevance": settings.digest_min_relevance,
+                           "last_sent": digest.last_sent(db)},
                 "directory": localized_directory(user)}
 
     class Feed(BaseModel):
@@ -846,12 +948,30 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
 
     @app.get("/api/feeds")
     def feeds(_=Depends(radar_user)):
-        return db.all("SELECT f.*, (SELECT COUNT(*) FROM alert_items i WHERE i.feed_id=f.id) AS items, "
+        return db.all("SELECT f.*, COALESCE(u.name, '') AS created_by_name, "
+                      "(SELECT COUNT(*) FROM alert_items i WHERE i.feed_id=f.id) AS items, "
                       "(SELECT COUNT(*) FROM alert_items i WHERE i.feed_id=f.id AND i.state='übernommen') AS taken "
-                      "FROM alert_feeds f ORDER BY f.label")
+                      "FROM alert_feeds f LEFT JOIN users u ON u.id=f.created_by ORDER BY f.segment, f.topic, f.label")
+
+    def sort_alerts_later():
+        """Claude sorts new alerts into segment and topic in the background (keyword guess until then)."""
+        if state.ai.configured() and settings.auto_sort:
+            try:
+                state.background("alerts-sortieren", alerts.classify, db, state.ai, settings.review_model)
+            except HTTPException:
+                pass
+
+    @app.post("/api/feeds/sort")
+    def sort_feeds(_=Depends(alerts_editor)):
+        if not state.ai.configured():
+            raise HTTPException(400, "Bitte zuerst den Anthropic-API-Schlüssel hinterlegen.")
+        with db.tx() as conn:
+            conn.execute("UPDATE alert_feeds SET topic=''")
+        sort_alerts_later()
+        return {"started": True}
 
     @app.post("/api/feeds")
-    def add_feed(body: Feed, _=Depends(owner)):
+    def add_feed(body: Feed, _=Depends(alerts_editor)):
         try:
             url = alerts.validate_feed_url(body.url)
         except ValueError as e:
@@ -860,8 +980,31 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
             conn.execute("INSERT OR IGNORE INTO alert_feeds (url, label) VALUES (?,?)", (url, body.label.strip() or url[:60]))
         return {"ok": True}
 
+    class FeedLines(BaseModel):
+        lines: str
+        market: str = "DE"
+
+    @app.post("/api/feeds/bulk")
+    def add_feeds(body: FeedLines, user=Depends(alerts_editor)):
+        try:
+            result = alerts.add_many(db, body.lines, body.market, user["id"])
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from None
+        if result["added"]:
+            sort_alerts_later()
+        return result
+
+    class FeedActive(BaseModel):
+        active: bool
+
+    @app.patch("/api/feeds/{feed_id}")
+    def pause_feed(feed_id: int, body: FeedActive, _=Depends(alerts_editor)):
+        with db.tx() as conn:
+            conn.execute("UPDATE alert_feeds SET active=? WHERE id=?", (int(body.active), feed_id))
+        return {"ok": True}
+
     @app.delete("/api/feeds/{feed_id}")
-    def delete_feed(feed_id: int, _=Depends(owner)):
+    def delete_feed(feed_id: int, _=Depends(alerts_editor)):
         with db.tx() as conn:
             conn.execute("DELETE FROM alert_feeds WHERE id=?", (feed_id,))
         return {"ok": True}
@@ -874,6 +1017,7 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         regions: list[str] = []
         assistant: bool = False
         court_buddy: bool = False
+        alerts_admin: bool = False
         language: str = "de"
 
     @app.get("/api/users")
@@ -881,22 +1025,32 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         return auth.list_users(db)
 
     @app.post("/api/users")
-    def add_user(body: NewUser, _=Depends(owner)):
+    def add_user(body: NewUser, user=Depends(owner)):
         if body.role != "kollege":  # Court Members are invited in the COURT-MEMBER area with their Court Buddy
             raise HTTPException(400, "Hier werden Kollegen eingeladen. Court Member lädst du unter COURT-MEMBER ein.")
         user_id = auth.create_user(db, body.email, body.name, body.role, regions=body.regions, language=body.language)
-        if body.assistant or body.court_buddy:
-            auth.update_user(db, user_id, assistant=body.assistant, court_buddy=body.court_buddy)
-        return {"link": f"{settings.origin}/#einladung={auth.create_invite(db, user_id)}"}
+        if body.assistant or body.court_buddy or body.alerts_admin:
+            auth.update_user(db, user_id, assistant=body.assistant, court_buddy=body.court_buddy, alerts_admin=body.alerts_admin)
+        return deliver_now(invitations.send_team(db, settings, user_id, user))
+
+    def deliver_now(result: dict) -> dict:
+        """Invitations go out right away; the outbox retries if the mail server hiccups."""
+        if result["sent"]:
+            try:
+                state.background(f"mail-invite-{result['to']}", notify.deliver, db, settings)
+            except HTTPException:
+                pass
+        return result
 
     @app.post("/api/users/{user_id}/invite")
-    def reinvite(user_id: int, reset: bool = False, _=Depends(owner)):
+    def reinvite(user_id: int, reset: bool = False, me_=Depends(owner)):
         user = db.one("SELECT role FROM users WHERE id=?", (user_id,))
         if not user or user["role"] == "inhaber":
             raise HTTPException(404, "Konto nicht gefunden.")
-        if reset:  # owner hands a colleague a link to set a new password (24 hours)
-            return {"link": f"{settings.origin}/#passwort={auth.create_invite(db, user_id, 24 * 3600)}"}
-        return {"link": f"{settings.origin}/#einladung={auth.create_invite(db, user_id)}"}
+        # new invitation, or (reset) a link to set a new password for 24 hours – mailed as a premium mail
+        if user["role"] == "kunde":
+            return deliver_now(invitations.send_court(db, settings, user_id, me_, reset))
+        return deliver_now(invitations.send_team(db, settings, user_id, me_, reset))
 
     class Active(BaseModel):
         active: bool
@@ -906,20 +1060,22 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         assistant: bool | None = None
         language: str | None = None
         court_buddy: bool | None = None
+        alerts_admin: bool | None = None
 
     @app.patch("/api/users/{user_id}")
     def change_user(user_id: int, body: UserChange, _=Depends(owner)):
-        auth.update_user(db, user_id, body.regions, body.assistant, body.language, body.court_buddy)
+        auth.update_user(db, user_id, body.regions, body.assistant, body.language, body.court_buddy, body.alerts_admin)
         return {"ok": True}
 
     @app.post("/api/users/{user_id}/approve")
     def approve_user(user_id: int, body: UserChange | None = None, _=Depends(owner)):
         if body:
-            auth.update_user(db, user_id, body.regions, body.assistant, None, body.court_buddy)
+            auth.update_user(db, user_id, body.regions, body.assistant, None, body.court_buddy, body.alerts_admin)
         user = auth.approve(db, user_id)
         if not user["approved"]:
             subject, text = notify.approved(user["language"], user["name"], settings.origin.rstrip("/"))
-            notify.enqueue(db, user["email"], subject, text)
+            notify.enqueue(db, user["email"], subject, text,
+                           html=invitations.styled(subject, text, settings.origin.rstrip("/"), user["language"]))
             state.background(f"mail-{user_id}", notify.deliver, db, settings)
         return {"ok": True}
 

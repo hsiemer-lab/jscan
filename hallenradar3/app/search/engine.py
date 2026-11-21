@@ -6,6 +6,7 @@ import logging
 from ..ai import AI, AIError, sources_block
 from ..db import Database, now
 from ..regions import COUNTRIES, country_name, slots, vocabulary
+from . import learning
 from .merge import upsert
 from .models import FoundProjects
 from .scope import RELEVANCE, SCOPE, SEGMENTS
@@ -107,13 +108,15 @@ def run_slot(db: Database, ai: AI, country: str, region: str, mode: str = "sport
                "und Projektseiten auf weitere passende Projekte:\n" + "\n".join(f"- {a}" for a in known_architects(db, country)) + "\n\n"
                if mode == "architekten" and known_architects(db, country) else "")
             + "Suchbegriffe in den Landessprachen:\n" + vocabulary(country, segment) + "\n\n"
-            "Bereits bekannte Projekte (nur aufführen, wenn es neue Informationen gibt; "
+            + (learned + "\n\n" if (learned := learning.rules_text(db, segment)) else "")
+            + "Bereits bekannte Projekte (nur aufführen, wenn es neue Informationen gibt; "
             "vorrangig nach weiteren Projekten suchen):\n"
             + json.dumps(known, ensure_ascii=False))
         research = ai.research("suche", RESEARCH_SYSTEM, prompt, max_searches=12, max_fetches=4)
         if research.sources:
             result = ai.extract("suche-extraktion", EXTRACT_SYSTEM,
-                                research.text + "\n\n" + sources_block(research), FoundProjects)
+                                (learned + "\n\n" if learned else "") + research.text + "\n\n" + sources_block(research),
+                                FoundProjects)
             for project in result.projects:
                 urls = research.verified(project.source_urls)
                 if not urls:

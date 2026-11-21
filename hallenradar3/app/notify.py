@@ -1,6 +1,8 @@
-"""System mails from the server's own mailbox (approval requests and confirmations).
+"""System mails from the server's own mailboxes (approvals, password links, notices, Monday mail).
 
-Mails to contacts never go through here; those open in Outlook in the browser.
+Two mailboxes: the main one, and the Court Buddy mailbox for everything in the COURT-MEMBER area
+(falls back to the main one when it is not set up). Mails to contacts never go through here;
+those open in Outlook in the browser.
 Messages are queued in the outbox and retried, so a mail server hiccup loses nothing.
 """
 from email.message import EmailMessage
@@ -61,16 +63,37 @@ def reset(language: str, name: str, link: str) -> tuple[str, str]:
     return _text("reset_subject", language), _text("reset_body", language, name=name, link=link)
 
 
-def configured(settings: Settings) -> bool:
-    return bool(settings.smtp_host and settings.smtp_user and settings.smtp_password and settings.smtp_from)
+COURT = "court"
 
 
-def enqueue(db: Database, recipient: str, subject: str, body: str):
-    if not recipient or any(c in recipient + subject for c in "\r\n"):
+def _profile(settings: Settings, account: str = "") -> dict | None:
+    """SMTP settings for one mailbox, or None when it is not set up."""
+    if account == COURT:
+        court = {"host": settings.court_smtp_host, "port": settings.court_smtp_port, "user": settings.court_smtp_user,
+                 "password": settings.court_smtp_password, "from": settings.court_smtp_from}
+        if all(court.values()):
+            return court
+    main = {"host": settings.smtp_host, "port": settings.smtp_port, "user": settings.smtp_user,
+            "password": settings.smtp_password, "from": settings.smtp_from}
+    return main if all(main.values()) else None
+
+
+def configured(settings: Settings, account: str = "") -> bool:
+    return _profile(settings, account) is not None
+
+
+def court_mailbox(settings: Settings) -> str:
+    """Sender address of the Court Buddy mailbox (empty when it is not set up; then the main one is used)."""
+    court = (settings.court_smtp_host, settings.court_smtp_user, settings.court_smtp_password, settings.court_smtp_from)
+    return settings.court_smtp_from if all(court) else ""
+
+
+def enqueue(db: Database, recipient: str, subject: str, body: str, account: str = "", html: str = "", reply_to: str = ""):
+    if not recipient or any(c in recipient + subject + reply_to for c in "\r\n"):
         return
     with db.tx() as conn:
-        conn.execute("INSERT INTO outbox (recipient, subject, body, created) VALUES (?,?,?,?)",
-                     (recipient, subject, body, now()))
+        conn.execute("INSERT INTO outbox (recipient, subject, body, created, account, html, reply_to) VALUES (?,?,?,?,?,?,?)",
+                     (recipient, subject, body, now(), account, html, reply_to))
 
 
 def owner_address(db: Database, settings: Settings) -> str:
@@ -80,33 +103,42 @@ def owner_address(db: Database, settings: Settings) -> str:
     return row["email"] if row else ""
 
 
-def _send(settings: Settings, recipient: str, subject: str, body: str):
+def _send(profile: dict, recipient: str, subject: str, body: str, html: str = "", reply_to: str = ""):
     message = EmailMessage()
-    message["From"] = settings.smtp_from
+    message["From"] = profile["from"]
     message["To"] = recipient
     message["Subject"] = subject
-    message["Message-ID"] = make_msgid()
+    if reply_to:
+        message["Reply-To"] = reply_to
+    # domain from the sender address: no hostname lookup, which can hang on servers with slow DNS
+    message["Message-ID"] = make_msgid(domain=profile["from"].rsplit("@", 1)[-1] or "localhost")
     message.set_content(body)
+    if html:  # plain text stays as the fallback part
+        message.add_alternative(html, subtype="html")
     context = ssl.create_default_context()
-    if settings.smtp_port == 465:
-        with smtplib.SMTP_SSL(settings.smtp_host, 465, context=context, timeout=30) as smtp:
-            smtp.login(settings.smtp_user, settings.smtp_password)
+    if profile["port"] == 465:
+        with smtplib.SMTP_SSL(profile["host"], 465, context=context, timeout=30) as smtp:
+            smtp.login(profile["user"], profile["password"])
             smtp.send_message(message)
     else:
-        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=30) as smtp:
+        with smtplib.SMTP(profile["host"], profile["port"], timeout=30) as smtp:
             smtp.starttls(context=context)
-            smtp.login(settings.smtp_user, settings.smtp_password)
+            smtp.login(profile["user"], profile["password"])
             smtp.send_message(message)
 
 
 def deliver(db: Database, settings: Settings, sender=None) -> int:
     """Send due outbox mails; returns how many were sent."""
-    if not configured(settings) and sender is None:
-        return 0
     sent = 0
     for mail in db.all("SELECT * FROM outbox WHERE next_attempt<=? ORDER BY id LIMIT 20", (now(),)):
+        profile = _profile(settings, mail["account"])
+        if profile is None and sender is None:
+            continue  # mailbox not set up yet: the mail waits in the outbox
         try:
-            (sender or _send)(settings, mail["recipient"], mail["subject"], mail["body"])
+            if (mail["html"] or mail["reply_to"]) and sender is None:
+                _send(profile, mail["recipient"], mail["subject"], mail["body"], mail["html"], mail["reply_to"])
+            else:
+                (sender or _send)(profile, mail["recipient"], mail["subject"], mail["body"])
         except (smtplib.SMTPException, OSError) as e:
             attempts = mail["attempts"] + 1
             with db.tx() as conn:
