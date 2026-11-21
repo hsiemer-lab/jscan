@@ -107,8 +107,29 @@ def countries_for(regions: list[str]) -> list[str]:
 
 
 
-def country_name(code: str) -> str:
-    return COUNTRIES.get(code, (code,))[0]
+# Names for mails in English and Danish (the UI translates country names in the browser).
+COUNTRY_NAMES = {
+    "en": {"DE": "Germany", "AT": "Austria", "CH": "Switzerland", "MX": "Mexico", "GT": "Guatemala", "BZ": "Belize",
+           "SV": "El Salvador", "HN": "Honduras", "NI": "Nicaragua", "CR": "Costa Rica", "PA": "Panama", "CU": "Cuba",
+           "DO": "Dominican Republic", "PR": "Puerto Rico", "AR": "Argentina", "BO": "Bolivia", "BR": "Brazil", "CL": "Chile",
+           "CO": "Colombia", "EC": "Ecuador", "GY": "Guyana", "PY": "Paraguay", "PE": "Peru", "SR": "Suriname", "UY": "Uruguay",
+           "VE": "Venezuela", "GF": "French Guiana"},
+    "da": {"DE": "Tyskland", "AT": "Østrig", "CH": "Schweiz", "MX": "Mexico", "GT": "Guatemala", "BZ": "Belize",
+           "SV": "El Salvador", "HN": "Honduras", "NI": "Nicaragua", "CR": "Costa Rica", "PA": "Panama", "CU": "Cuba",
+           "DO": "Den Dominikanske Republik", "PR": "Puerto Rico", "AR": "Argentina", "BO": "Bolivia", "BR": "Brasilien",
+           "CL": "Chile", "CO": "Colombia", "EC": "Ecuador", "GY": "Guyana", "PY": "Paraguay", "PE": "Peru", "SR": "Surinam",
+           "UY": "Uruguay", "VE": "Venezuela", "GF": "Fransk Guyana"},
+}
+REGION_NAMES = {"en": {"dach": "DACH", "latam": "Central America, Caribbean & South America"},
+                "da": {"dach": "DACH", "latam": "Mellemamerika, Caribien & Sydamerika"}}
+
+
+def country_name(code: str, lang: str = "de") -> str:
+    return COUNTRY_NAMES.get(lang, {}).get(code) or COUNTRIES.get(code, (code,))[0]
+
+
+def region_name(key: str, lang: str = "de") -> str:
+    return REGION_NAMES.get(lang, {}).get(key) or (REGIONS[key][0] if key in REGIONS else key)
 
 
 def slots():

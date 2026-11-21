@@ -511,6 +511,15 @@ const DICTIONARY = [
   ["Ergänze zuerst unter Profil Position und Firma oder deinen Hintergrund.", "First add position and company or your background under profile.", "Tilføj først stilling og firma eller din baggrund under profil."],
   ["Ungültige Medienkombination.", "Invalid media combination.", "Ugyldig mediekombination."],
   ["Mein CRM", "My CRM", "Mit CRM"],
+  ["zuletzt", "last", "senest"], ["neu", "new", "nye"],
+  ["Mails an Projektkontakte (Erstkontakt, Nachfassen) öffnen sich in Outlook bzw. dem Mailprogramm, das in deinem Browser als Standard eingerichtet ist. Dort wählst du den Absender und sendest. Einladungen, Passwort-Links und die Wochenmail verschickt JSCAN selbst.",
+   "E-mails to project contacts (first contact, follow-up) open in Outlook or the mail program set as default in your browser. Choose the sender there and send. Invitations, password links and the weekly mail are sent by JSCAN itself.",
+   "Mails til projektkontakter (første kontakt, opfølgning) åbnes i Outlook eller det mailprogram, der er standard i din browser. Der vælger du afsender og sender. Invitationer, adgangskodelinks og den ugentlige mail sender JSCAN selv."],
+  ["Projekte", "Projects", "Projekter"], ["· pausiert", "· paused", "· sat på pause"],
+  ["Alerts verwaltet der Inhaber oder wer dafür freigeschaltet ist.", "Alerts are managed by the owner or by people with that right.", "Alarmer administreres af ejeren eller af dem, der har rettigheden."],
+  ["Bitte eine Regel mit mindestens 5 Zeichen eingeben.", "Please enter a rule with at least 5 characters.", "Indtast en regel på mindst 5 tegn."],
+  ["Bitte mindestens einen Bereich wählen.", "Please choose at least one segment.", "Vælg mindst ét område."],
+  ["Unbekannter Markt.", "Unknown market.", "Ukendt marked."],
   ["Alerts verwalten (sieht Websuche, legt Alerts an)", "Manage alerts (sees web search, creates alerts)", "Administrer alarmer (ser websøgning, opretter alarmer)"],
   ["Darf jetzt Alerts verwalten.", "Can now manage alerts.", "Kan nu administrere alarmer."], ["Recht „Alerts verwalten“ entzogen.", "Right “Manage alerts” removed.", "Retten „Administrer alarmer“ fjernet."],
   ["Zu den Alerts →", "To the alerts →", "Til alarmerne →"], ["Bereichsübergreifend", "Across segments", "På tværs af områder"],
@@ -758,6 +767,9 @@ const PATTERNS = [
   ["Die Einladung ist an {a} unterwegs.", "The invitation is on its way to {a}.", "Invitationen er på vej til {a}."],
   ["{a} bekommt eine gestaltete E-Mail mit dem persönlichen Link. Antworten landen bei dir.", "{a} receives a designed e-mail with the personal link. Replies come to you.", "{a} får en designet mail med det personlige link. Svar kommer til dig."],
   ["{a} aktive Alarme. Anlegen, sortieren und auswerten im eigenen Reiter.", "{a} active alerts. Create, sort and review them in their own tab.", "{a} aktive alarmer. Opret, sortér og vurdér dem i deres egen fane."],
+  ["Noch zu wenig Entscheidungen zum Lernen ({a} von mindestens {b}).", "Not enough decisions to learn from yet ({a} of at least {b}).", "Endnu for få beslutninger at lære af ({a} af mindst {b})."],
+  ["Noch zu wenig Entscheidungen zum Lernen (mindestens {a}).", "Not enough decisions to learn from yet (at least {a}).", "Endnu for få beslutninger at lære af (mindst {a})."],
+  ["{a} · Einladung offen", "{a} · invitation open", "{a} · invitation åben"],
 ];
 
 const LANG_INDEX = { en: 1, da: 2 };

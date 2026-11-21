@@ -83,3 +83,15 @@ class Fake:
 
     def send_message(self, message):
         self.sent.append(message)
+
+
+def test_mails_name_countries_and_regions_in_the_readers_language(app, owner):
+    from app.regions import country_name, region_name
+    assert country_name("DE", "en") == "Germany" and country_name("DE", "da") == "Tyskland" and country_name("DE") == "Deutschland"
+    assert region_name("latam", "en") == "Central America, Caribbean & South America"
+    db = app.state.hr.db
+    setup(app)
+    owner.put("/api/me/language", json={"language": "en"})
+    digest.send(db, None, app.state.hr.settings)
+    mail = db.one("SELECT body, html FROM outbox")
+    assert "Ulm, Germany" in mail["body"] and "Deutschland" not in mail["html"] and "Relevance" in mail["body"]

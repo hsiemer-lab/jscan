@@ -16,7 +16,7 @@ from . import notify, translate
 from .ai import AI, AIError
 from .config import Settings
 from .db import Database, now
-from .regions import COUNTRIES, countries_for, parse_regions
+from .regions import COUNTRIES, countries_for, country_name, parse_regions
 
 log = logging.getLogger(__name__)
 LIMIT = 40
@@ -106,7 +106,7 @@ def compose(person: dict, rows: list[dict], crm: list[dict], since: int, origin:
     since_text = datetime.fromtimestamp(since).strftime(DATE_FORMAT[lang])
     fmt = lambda iso: datetime.fromisoformat(iso).strftime(DATE_FORMAT[lang])  # noqa: E731
     title = lambda p: cache.get(p["title"], p["title"])  # noqa: E731
-    place = lambda p: ", ".join(x for x in (p["city"], COUNTRIES[p["country"]][0] if p["country"] in COUNTRIES else p["country"]) if x)  # noqa: E731
+    place = lambda p: ", ".join(x for x in (p["city"], country_name(p["country"], lang)) if x)  # noqa: E731
     contact = lambda p: " · ".join(x for x in (p["contact_name"], cache.get(p["contact_role"], p["contact_role"]), p["contact_org"]) if x)  # noqa: E731
     shown = rows[:LIMIT]
     groups = [(seg, [p for p in shown if (p["segment"] or "") == seg]) for seg in SEGMENT_ORDER]

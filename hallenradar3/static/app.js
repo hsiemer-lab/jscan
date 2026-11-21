@@ -908,6 +908,7 @@ async function learningCard() {
   const d = await api("/api/learning");
   const running = d.job === "läuft";
   const rules = d.rules || { prefer: [], avoid: [], search_terms: [], channel_notes: [] };
+  const shown = (t) => (rules.display && rules.display[t]) || t;  // translated for the reader, struck by the original
   const total = d.signals.good + d.signals.bad;
   const active = d.manual.prefer.length + d.manual.avoid.length + rules.prefer.length + rules.avoid.length + rules.search_terms.length;
   const strike = (kind, text) => h("button", { class: "ghost small", title: tr("Regel streichen"), "aria-label": tr("Regel streichen"),
@@ -915,7 +916,7 @@ async function learningCard() {
       "Regel gestrichen.") }, "×");
   const ruleList = (kind, learned, own) => !learned.length && !own.length ? h("p", { class: "empty" }, "Noch keine.") : h("ul", { class: "rules" },
     ...own.map((r) => h("li", {}, h("span", { class: "pill" }, "eigene"), " ", r, " ", strike(kind, r))),
-    ...learned.map((r) => h("li", {}, r, " ", strike(kind, r))));
+    ...learned.map((r) => h("li", {}, h("span", { "data-raw": "" }, shown(r)), " ", strike(kind, r))));
   const start = h("button", { class: "primary", disabled: running || total < d.min_signals || !me.ai }, running ? "Lernt gerade …" : "Jetzt aus Entscheidungen lernen");
   start.addEventListener("click", () => act(start, async () => { await api("/api/learning/run", { method: "POST" }); viewSources(); },
     "JSCAN lernt aus den Entscheidungen des Teams."));
@@ -942,7 +943,7 @@ async function learningCard() {
     h("summary", {}, h("strong", {}, "Lernen"), " ", state),
     h("p", { class: "meta" }, "JSCAN lernt aus den Entscheidungen des Teams: Projekte im CRM, angeschrieben oder gewonnen sind gute Beispiele; als uninteressant entfernte (mit Grund) und verlorene sind schlechte. Daraus leitet Claude jeden Freitag Regeln ab, die Websuche, Alerts, Portale und Bestandsprüfung ab dann nutzen. Streichst du eine Regel, lernt JSCAN sie nicht wieder."),
     h("div", { class: "row" }, start, rules.updated ? h("span", { class: "meta" }, `Zuletzt gelernt: ${fmtDateTime(rules.updated)} · aus ${rules.good} guten und ${rules.bad} entfernten Projekten`) : null),
-    rules.summary ? h("p", {}, rules.summary) : null,
+    rules.summary ? h("p", { "data-raw": "" }, shown(rules.summary)) : null,
     h("h3", {}, "Bevorzugen"), ruleList("prefer", rules.prefer, d.manual.prefer),
     h("h3", {}, "Vermeiden"), ruleList("avoid", rules.avoid, d.manual.avoid),
     rules.search_terms.length ? h("div", {}, h("h3", {}, "Zusätzliche Suchbegriffe"),
@@ -1255,7 +1256,7 @@ async function viewSettings() {
       h("p", { class: "meta" }, "Damit unterschreibt JSCAN die Erstkontakt-Mails, die es für dich schreibt."), profileForm));
   }
   if (me.role !== "kunde") parts.push(h("div", { class: "card" }, h("h2", {}, "E-Mails"),
-    h("p", { class: "meta" }, "JSCAN verschickt keine E-Mails selbst. Entwürfe und Einladungen öffnen sich in Outlook bzw. dem Mailprogramm, das in deinem Browser als Standard eingerichtet ist. Dort wählst du den Absender und sendest."),
+    h("p", { class: "meta" }, "Mails an Projektkontakte (Erstkontakt, Nachfassen) öffnen sich in Outlook bzw. dem Mailprogramm, das in deinem Browser als Standard eingerichtet ist. Dort wählst du den Absender und sendest. Einladungen, Passwort-Links und die Wochenmail verschickt JSCAN selbst."),
     isOwner ? h("dl", {},
       h("dt", {}, "Systemmails (Freigaben, Passwort-Links, Wochenmail)"), h("dd", {}, me.mainMail || "nicht eingerichtet"),
       h("dt", {}, "Systemmails im COURT-MEMBER-Bereich"), h("dd", {}, me.courtMail || "nicht eingerichtet – COURT_SMTP_… in der .env eintragen"))

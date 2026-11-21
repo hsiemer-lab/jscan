@@ -19,7 +19,7 @@ from .ai import AI, AIError
 from .assistant import pipeline
 from .config import Settings
 from .db import Database, now
-from .regions import COUNTRIES, GROUPS, REGIONS, countries_for, parse_regions
+from .regions import COUNTRIES, GROUPS, REGIONS, countries_for, parse_regions, region_name
 from . import court, notify, translate
 from .scheduler import Scheduler
 from .search import alerts, engine, learning, portals, review
@@ -345,7 +345,8 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
             owner_row = db.one("SELECT language FROM users WHERE role='inhaber'")
             subject, text = notify.approval_request(owner_row["language"] if owner_row else "de",
                                                     " ".join(body.name.split())[:120], body.email.strip().lower()[:200],
-                                                    REGIONS[body.region][0], settings.origin.rstrip("/") + "/#team")
+                                                    region_name(body.region, owner_row["language"] if owner_row else "de"),
+                                                    settings.origin.rstrip("/") + "/#team")
             notify.enqueue(db, notify.owner_address(db, settings), subject, text)
             state.background(f"mail-{user_id}", notify.deliver, db, settings)
         return {"ok": True, "message": "Danke! Deine Registrierung ist eingegangen. Du bekommst eine E-Mail, sobald dein Zugang freigegeben ist."}
@@ -466,6 +467,8 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
             if data.get("dossier"):
                 data["dossier"] = dossier
             data["translating"] = start_translation(lang, missing)
+            if data.get("review_note"):
+                data["translating"] = localize_titles(user, [data], "review_note") or data["translating"]
         return data
 
     class NewProject(BaseModel):
@@ -566,7 +569,7 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
     @app.get("/api/review")
     def review_status(user=Depends(owner)):
         rows = review.doubtful(db)
-        pending = localize_titles(user, rows)
+        pending = localize_titles(user, rows) | localize_titles(user, rows, "review_note")
         return {"pending": review.pending(db), "doubtful": rows, "job": state.jobs.get("bestandspruefung", ""),
                 "translating": pending}
 
@@ -587,9 +590,18 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
 
     # --- learning: rules from the team's decisions, applied to every future search ----
     @app.get("/api/learning")
-    def learning_state(_=Depends(owner)):
+    def learning_state(user=Depends(owner)):
         data = learning.signals(db)
-        return {**learning.state(db), "signals": {"good": len(data["good"]), "bad": len(data["bad"])},
+        current = learning.state(db)
+        lang = user.get("language") or "de"
+        if lang != "de" and current["rules"]:
+            # rules are learned in German; shown translated, struck by their original text
+            rules = current["rules"]
+            texts = [*rules["prefer"], *rules["avoid"], *rules["channel_notes"], rules.get("summary", "")]
+            cache = translate.lookup(db, [t for t in texts if t], lang)
+            rules["display"] = {t: cache[t] for t in texts if t in cache}
+            start_translation(lang, sorted({t for t in texts if t and t not in cache and translate._worth(t)}))
+        return {**current, "signals": {"good": len(data["good"]), "bad": len(data["bad"])},
                 "min_signals": learning.MIN_SIGNALS, "channels": learning.channel_stats(db),
                 "alerts": learning.alert_stats(db), "job": state.jobs.get("lernen", "")}
 
@@ -947,11 +959,13 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         label: str
 
     @app.get("/api/feeds")
-    def feeds(_=Depends(radar_user)):
-        return db.all("SELECT f.*, COALESCE(u.name, '') AS created_by_name, "
+    def feeds(user=Depends(radar_user)):
+        rows = db.all("SELECT f.*, COALESCE(u.name, '') AS created_by_name, "
                       "(SELECT COUNT(*) FROM alert_items i WHERE i.feed_id=f.id) AS items, "
                       "(SELECT COUNT(*) FROM alert_items i WHERE i.feed_id=f.id AND i.state='übernommen') AS taken "
                       "FROM alert_feeds f LEFT JOIN users u ON u.id=f.created_by ORDER BY f.segment, f.topic, f.label")
+        localize_titles(user, rows, "topic")  # topics are written by Claude in German
+        return rows
 
     def sort_alerts_later():
         """Claude sorts new alerts into segment and topic in the background (keyword guess until then)."""

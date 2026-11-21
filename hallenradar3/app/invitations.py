@@ -8,7 +8,7 @@ from . import auth, notify
 from .config import Settings
 from .db import Database
 from .mailtemplate import premium
-from .regions import REGIONS, parse_regions
+from .regions import REGIONS, parse_regions, region_name
 
 TEXTS = {
     "team_subject": {"de": "Deine Einladung zu JSCAN", "en": "Your invitation to JSCAN", "da": "Din invitation til JSCAN"},
@@ -86,7 +86,7 @@ def send_team(db: Database, settings: Settings, user_id: int, inviter: dict, res
         subject = _t("team_subject", lang)
         paragraphs = _t("team_body", lang, inviter=inviter["name"])
         headline, note = _t("team_headline", lang, name=first), _t("note_invite", lang)
-        regions = ", ".join(REGIONS[r][0] for r in parse_regions(user["regions"]) if r in REGIONS)
+        regions = ", ".join(region_name(r, lang) for r in parse_regions(user["regions"]) if r in REGIONS)
         facts = [(_t("login", lang), user["email"]), (_t("region", lang), regions), (_t("invited_by", lang), inviter["name"])]
     return _queue(db, settings, user, subject, "JUNCKERS · JSCAN", headline, paragraphs, link, facts, note, lang, inviter, "")
 
