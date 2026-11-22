@@ -340,7 +340,8 @@ def judge_pending(db: Database, ai: AI) -> dict:
                     "titel": it["title"], "text": it["snippet"]} for i, it in enumerate(items)]
         learned = learning.rules_text(db)
         verdicts = ai.extract("portale", JUDGE_SYSTEM, (learned + "\n\n" if learned else "")
-                              + "Bekanntmachungen:\n" + json.dumps(payload, ensure_ascii=False), AlertVerdicts)
+                              + "Bekanntmachungen:\n" + json.dumps(payload, ensure_ascii=False), AlertVerdicts,
+                              model=ai.judge_model)
         by_index = {v.index: v for v in verdicts.items}
         for i, item in enumerate(items):
             verdict = by_index.get(i)

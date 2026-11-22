@@ -41,10 +41,12 @@ class State:
         self.settings = settings
         self.db = Database(settings.db_path)
         self.ai = AI(self.db, settings.model, settings.data_dir / ".anthropic-key", client=ai_client)
+        self.ai.judge_model = settings.judge_model  # alerts and portal hits are judged by the small model
         self.jobs: dict[str, str] = {}
         self.jobs_lock = threading.Lock()
         self.translate_failed: dict[str, int] = {}
         self.contact_failed: dict[int, int] = {}
+        self.search_stop = threading.Event()  # "Anhalten" for a running web search
         self.setup_failures = 0
         self.setup_code = self._setup_code()
 
@@ -872,11 +874,63 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         chosen = engine.next_slots(db, max(1, min(body.slots, 30)), countries or None, modes)
 
         def work():
+            state.search_stop.clear()
             for slot in chosen:
+                if state.search_stop.is_set():
+                    break
                 engine.run_slot(db, state.ai, slot["country"], slot["region"], slot["mode"])
 
         state.background("suche", work)
         return {"started": [f"{s['country']} {s['region']} ({MODES[s['mode']]['label']})".replace("  ", " ") for s in chosen]}
+
+    def search_estimate() -> dict:
+        """Size of a complete search and its cost estimate from earlier runs (list prices)."""
+        slots = db.one("SELECT COUNT(*) AS n FROM search_plan WHERE mode IN (%s)" % ",".join("?" * len(settings.sweep_modes)),
+                       list(settings.sweep_modes))["n"] or len(list(engine.slots())) * len(settings.sweep_modes)
+        cost = db.one("SELECT SUM(input_tokens) AS i, SUM(output_tokens) AS o, SUM(cache_read_tokens) AS c, SUM(web_searches) AS s "
+                      "FROM usage WHERE purpose IN ('suche','suche-extraktion')")
+        runs_done = db.one("SELECT COUNT(*) AS n FROM runs WHERE kind='suche' AND finished IS NOT NULL AND error=''")["n"]
+        usd = None
+        if runs_done and cost["i"]:
+            total = (cost["i"] * PRICE["input"] + cost["o"] * PRICE["output"] + (cost["c"] or 0) * PRICE["cache_read"]
+                     + (cost["s"] or 0) * PRICE["search"])
+            usd = round(total / runs_done * slots, 0)
+        return {"slots": slots, "usd": usd, "per_run_searches": 12, "runs_done": runs_done}
+
+    @app.post("/api/search/sweep")
+    def run_sweep(_=Depends(owner)):
+        """The complete web search over all regions and angles – only when the owner starts it."""
+        if not state.ai.configured():
+            raise HTTPException(400, "Bitte zuerst den Anthropic-API-Schlüssel hinterlegen.")
+        if state.jobs.get("suche") == "läuft":
+            raise HTTPException(409, "Es läuft bereits eine Suche.")
+        start = now()
+
+        def work():
+            state.search_stop.clear()
+            seen = set()
+            while not state.search_stop.is_set():
+                batch = engine.next_slots(db, 1, modes=list(settings.sweep_modes), before=start)
+                if not batch:
+                    break
+                slot = batch[0]
+                key = (slot["country"], slot["region"], slot["mode"])
+                if key in seen:
+                    break
+                seen.add(key)
+                result = engine.run_slot(db, state.ai, slot["country"], slot["region"], slot["mode"])
+                if result["error"]:
+                    if "Limit" in result["error"] or "Schlüssel" in result["error"]:
+                        raise AIError(result["error"])  # out of credit: stop, the job shows the reason
+                    engine.mark_done(db, slot)
+
+        state.background("suche-komplett", work)
+        return {"started": True, **search_estimate()}
+
+    @app.post("/api/search/stop")
+    def stop_search(_=Depends(owner)):
+        state.search_stop.set()
+        return {"ok": True}
 
     @app.post("/api/portals/run")
     def run_portals(_=Depends(owner)):
@@ -943,13 +997,14 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
     @app.get("/api/runs")
     def runs(user=Depends(radar_user)):
         return {"runs": db.all("SELECT * FROM runs ORDER BY id DESC LIMIT 60"),
-                "jobs": {k: v for k, v in state.jobs.items() if k in ("suche", "alerts", "portale", "alerts-sortieren")},
+                "jobs": {k: v for k, v in state.jobs.items() if k in ("suche", "suche-komplett", "alerts", "portale", "alerts-sortieren")},
+                "estimate": search_estimate(),
                 "coverage": db.all("SELECT country, region, mode, last_run FROM search_plan WHERE mode IN (%s) "
-                                   "ORDER BY country, region, mode" % ",".join("?" * len(settings.weekend_modes)),
-                                   list(settings.weekend_modes)),
+                                   "ORDER BY country, region, mode" % ",".join("?" * len(settings.sweep_modes)),
+                                   list(settings.sweep_modes)),
                 "portals": portals.status(db),
                 "modes": {k: v["label"] for k, v in MODES.items()},
-                "weekend_modes": list(settings.weekend_modes),
+                "sweep_modes": list(settings.sweep_modes), "search_day": settings.search_day,
                 "digest": {"hour": settings.digest_hour, "min_relevance": settings.digest_min_relevance,
                            "last_sent": digest.last_sent(db)},
                 "directory": localized_directory(user)}

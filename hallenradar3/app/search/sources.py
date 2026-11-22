@@ -1,6 +1,6 @@
 """Search angles and the source directory the web search works through.
 
-The weekend search looks at every region from four angles: one per Junckers segment (sport,
+The monthly search looks at every region from four angles: one per Junckers segment (sport,
 residential, commercial) plus architects and competitions across all three. Each angle has its own
 instructions and its own list of source types and sites per country; the lists are hints for
 Claude's web search (it still decides what to open) and are shown on the "Quellen" page.

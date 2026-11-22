@@ -7,7 +7,7 @@ import httpx
 from conftest import invite_and_login, search_result, text
 
 from app import digest
-from app.scheduler import Scheduler, weekend_start
+from app.scheduler import Scheduler, sweep_start
 from app.search import engine, portals
 from app.search.merge import upsert
 
@@ -74,6 +74,7 @@ def test_portals_are_fetched_filtered_and_judged(app, owner, fake):
     with httpx.Client(transport=httpx.MockTransport(portal_transport)) as client:
         result = portals.run(db, ai, client)
     assert result["error"] == ""
+    assert fake.messages.calls[-1][1]["model"] == "claude-haiku-5-5" and "betas" not in fake.messages.calls[-1][1]
     items = db.all("SELECT portal, country, url, state FROM portal_items ORDER BY id")
     assert [(i["portal"], i["country"]) for i in items] == [("ted", "DE"), ("simap", "CH"), ("pncp", "BR"), ("secop", "CO")]
     assert items[2]["url"] == "https://pncp.gov.br/app/editais/0878/2026/148"
@@ -130,20 +131,27 @@ def test_architect_angle_names_known_offices(app, fake):
     assert "gemeinnützige Bauvereinigungen" in prompt and "Eigentumswohnungen" in prompt and "nur Projekte im Bereich Wohnungsbau" in prompt
 
 
-def test_weekend_search_covers_every_slot_once(app, monkeypatch):
+def test_monthly_search_covers_every_slot_once(app, monkeypatch):
     state = app.state.hr
-    assert weekend_start(datetime(2026, 11, 21, 1), 2) is None          # Saturday before the search hour
-    assert weekend_start(datetime(2026, 11, 22, 23), 2) == datetime(2026, 11, 21, 2)
-    assert weekend_start(datetime(2026, 11, 23, 3), 2) is None          # Monday
+    assert sweep_start(datetime(2026, 12, 1, 1), 2) is None             # the 1st, before the search hour
+    assert sweep_start(datetime(2026, 12, 3, 23), 2) == datetime(2026, 12, 1, 2)   # still finishing
+    assert sweep_start(datetime(2026, 12, 9, 3), 2) is None             # window over
+    assert sweep_start(datetime(2026, 11, 21, 3), 2) is None            # a Saturday is no longer search day
+    assert sweep_start(datetime(2026, 12, 15, 3), 2, day=15) == datetime(2026, 12, 15, 2)
     ran = []
     monkeypatch.setattr(engine, "run_slot", lambda db, ai, c, r, m: ran.append((c, r, m)) or engine.mark_done(db, {"country": c, "region": r, "mode": m}) or {"error": "", "label": ""})
     monkeypatch.setattr(portals, "run", lambda db, ai: {})
     monkeypatch.setattr("app.search.alerts.run", lambda db, ai: {})
     scheduler = Scheduler(state)
-    asyncio.run(scheduler.tick(datetime(2026, 11, 14, 3)))              # a past Saturday
+    asyncio.run(scheduler.tick(datetime(2026, 11, 1, 3)))               # default: no automatic web search
+    assert ran == []
+    from dataclasses import replace
+    state.settings = replace(state.settings, search_day=1)              # HALLENRADAR_SEARCH_DAY=1
+    scheduler = Scheduler(state)
+    asyncio.run(scheduler.tick(datetime(2026, 11, 1, 3)))               # a past 1st of the month
     total = len(list(engine.slots())) * 4
     assert len(ran) == total and len(set(ran)) == total
-    asyncio.run(scheduler.tick(datetime(2026, 11, 15, 10)))            # Sunday: nothing left
+    asyncio.run(scheduler.tick(datetime(2026, 11, 2, 10)))              # next day: nothing left
     assert len(ran) == total
 
 
@@ -168,3 +176,20 @@ def test_monday_mail_per_person_and_region(app, owner, fake):
     assert "https://test.example/#projekt/" in mails["chef@example.test"]["body"]
     # nothing new since the last mail: nobody gets an empty mail
     assert digest.send(db, None, app.state.hr.settings) == 0
+
+
+def test_complete_search_only_by_hand_with_estimate_and_stop(app, owner, monkeypatch):
+    import time
+    ran = []
+    monkeypatch.setattr(engine, "run_slot", lambda db, ai, c, r, m: ran.append((c, r, m)) or engine.mark_done(db, {"country": c, "region": r, "mode": m}) or {"error": "", "label": ""})
+    est = owner.get("/api/runs").json()["estimate"]
+    assert est["slots"] == len(list(engine.slots())) * 4 and est["usd"] is None   # no experience yet
+    assert owner.post("/api/search/sweep").json()["started"] is True
+    for _ in range(100):
+        if app.state.hr.jobs.get("suche-komplett") != "läuft":
+            break
+        time.sleep(0.05)
+    assert len(ran) == est["slots"] and app.state.hr.jobs["suche-komplett"] == "fertig"
+    assert owner.post("/api/search/stop").json() == {"ok": True}
+    colleague = invite_and_login(app, owner, "kollege", "k@example.test")
+    assert colleague.post("/api/search/sweep").status_code == 403 and colleague.post("/api/search/stop").status_code == 403

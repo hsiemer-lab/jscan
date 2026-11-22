@@ -4,8 +4,8 @@
 - Friday night: learn rules from the team's decisions (see search/learning.py)
 - every night (search hour): procurement portals, contact suggestions, automatic checks and
   follow-ups by the assistant, optionally a few extra search slots
-- weekend (from Saturday, search hour): web search over all regions from every configured angle;
-  progress is stored, so a restart continues where it stopped
+- web search over all regions: by hand only (default); with HALLENRADAR_SEARCH_DAY once a month from
+  that day, progress stored so a restart continues where it stopped
 - Monday (digest hour): mail with the new projects to everyone with radar access
 """
 import asyncio
@@ -21,11 +21,16 @@ log = logging.getLogger(__name__)
 ALERT_INTERVAL = 2 * 3600
 
 
-def weekend_start(at: datetime, hour: int) -> datetime | None:
-    """Start of the current weekend search window (Saturday at `hour`), or None outside it."""
-    saturday = (at - timedelta(days=(at.weekday() - 5) % 7)).replace(hour=hour, minute=0, second=0, microsecond=0)
-    if at.weekday() in (5, 6) and at >= saturday:
-        return saturday
+SWEEP_DAYS = 6  # the monthly search may take several nights (credit limits, restarts); it stops after this
+
+
+def sweep_start(at: datetime, hour: int, day: int = 1) -> datetime | None:
+    """Start of this month's search window (`day` at `hour`), or None outside it; day 0 = automatic search off."""
+    if day <= 0:
+        return None
+    start = at.replace(day=day, hour=hour, minute=0, second=0, microsecond=0)
+    if start <= at < start + timedelta(days=SWEEP_DAYS):
+        return start
     return None
 
 
@@ -67,7 +72,7 @@ class Scheduler:
         at = clock()
         db, ai, settings = self.state.db, self.state.ai, self.state.settings
         if self._lock.locked():
-            return  # a long weekend search is still running
+            return  # the long monthly search is still running
         async with self._lock:
             if at.weekday() == 0 and settings.digest_hour >= 0 and at.hour >= settings.digest_hour \
                     and self._last_digest != at.date().isoformat() and not self._digest_done(at):
@@ -83,10 +88,11 @@ class Scheduler:
             if at.hour == settings.search_hour and self._last_night != night:
                 self._last_night = night
                 await asyncio.to_thread(portals.run, db, ai)
-                if settings.search_slots_per_night and weekend_start(at, settings.search_hour) is None:
-                    for slot in engine.next_slots(db, settings.search_slots_per_night, modes=list(settings.weekend_modes)):
+                if settings.search_slots_per_night and sweep_start(at, settings.search_hour, settings.search_day) is None:
+                    for slot in engine.next_slots(db, settings.search_slots_per_night, modes=list(settings.sweep_modes)):
                         await asyncio.to_thread(engine.run_slot, db, ai, slot["country"], slot["region"], slot["mode"])
-                if at.weekday() == 4 and learning.due(db):  # Friday night: learn before the weekend search
+                # Friday night, and right before the monthly search: learn from the team's decisions
+                if (at.weekday() == 4 or (settings.search_day and at.day == settings.search_day)) and learning.due(db):
                     try:
                         await asyncio.to_thread(learning.run, db, ai)
                     except (AIError, ValueError) as e:
@@ -97,16 +103,16 @@ class Scheduler:
                     await self._safe(pipeline.verify_and_plan, project_id)
                 for project_id in pipeline.due_followups(db):
                     await self._safe(pipeline.follow_up, project_id)
-            start = weekend_start(at, settings.search_hour)
+            start = sweep_start(at, settings.search_hour, settings.search_day)
             if start is not None:
-                await self._weekend(start, clock)
+                await self._sweep(start, clock)
 
-    async def _weekend(self, start: datetime, clock):
-        """Work through every slot not searched since the weekend started; stops on Monday."""
+    async def _sweep(self, start: datetime, clock):
+        """Work through every slot not searched since this month's search started."""
         db, ai, settings = self.state.db, self.state.ai, self.state.settings
         done = set()
-        while weekend_start(clock(), settings.search_hour) is not None:
-            batch = engine.next_slots(db, 1, modes=list(settings.weekend_modes), before=int(start.timestamp()))
+        while sweep_start(clock(), settings.search_hour, settings.search_day) is not None:
+            batch = engine.next_slots(db, 1, modes=list(settings.sweep_modes), before=int(start.timestamp()))
             if not batch:
                 return
             slot = batch[0]
@@ -116,10 +122,10 @@ class Scheduler:
             done.add(key)
             result = await asyncio.to_thread(engine.run_slot, db, ai, slot["country"], slot["region"], slot["mode"])
             if result["error"]:
-                log.warning("weekend search %s: %s", result["label"], result["error"])
+                log.warning("monthly search %s: %s", result["label"], result["error"])
                 if "Limit" in result["error"] or "Schlüssel" in result["error"]:
                     return  # out of credit or key problem: try again at the next tick
-                engine.mark_done(db, slot)  # skip a broken slot instead of retrying it all weekend
+                engine.mark_done(db, slot)  # skip a broken slot instead of retrying it all month
 
     def _digest_done(self, at: datetime) -> bool:
         row = self.state.db.one("SELECT value FROM settings WHERE key='digest:sent'")

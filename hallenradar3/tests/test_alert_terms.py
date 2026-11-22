@@ -45,6 +45,7 @@ def test_search_term_hits_are_judged_with_their_market(app, owner, fake):
     assert alerts.judge_pending(db, app.state.hr.ai) == {"relevant": 1, "created": 1}
     content = fake.messages.calls[-1][1]["messages"][0]["content"]
     assert '"markt": "Deutschland"' in content and '"suchbegriff": "Neubau Dreifeldhalle"' in content
+    assert fake.messages.calls[-1][1]["model"] == "claude-haiku-5-5"  # hits are judged by the small model
     assert owner.get("/api/projects").json()[0]["title"] == "Neubau Dreifeldhalle Ulm"
 
 

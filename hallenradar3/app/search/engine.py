@@ -51,7 +51,7 @@ def ensure_slots(db: Database):
 
 def next_slots(db: Database, count: int, countries: list[str] | None = None, modes: list[str] | None = None,
                before: int | None = None):
-    """Slots that waited longest; `before` limits to slots not run since that time (weekend sweep)."""
+    """Slots that waited longest; `before` limits to slots not run since that time (monthly sweep)."""
     ensure_slots(db)
     sql = "SELECT country, region, mode FROM search_plan WHERE mode IN (%s)" % ",".join("?" * len(modes or MODES))
     params: list = list(modes or MODES)

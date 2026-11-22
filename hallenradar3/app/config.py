@@ -8,7 +8,7 @@ ALL_MODES = ("sport", "wohnungsbau", "gewerblich", "architekten")
 
 
 def _modes(value: str) -> tuple:
-    """Angles for the weekend search; old names (projekte, kommunal) from before the segment split mean all."""
+    """Angles for the monthly search; old names (projekte, kommunal) from before the segment split mean all."""
     chosen = [m.strip() for m in value.split(",") if m.strip()]
     if not chosen or {"projekte", "kommunal"} & set(chosen):
         return ALL_MODES
@@ -34,22 +34,29 @@ class Settings:
     # New alerts are sorted into segment and topic by Claude right away
     auto_sort: bool = field(default_factory=lambda: os.environ.get("HALLENRADAR_AUTO_SORT", "1") == "1")
     translate_model: str = field(default_factory=lambda: os.environ.get("HALLENRADAR_TRANSLATE_MODEL", "claude-haiku-5-5"))
+    # Judging alert and portal hits (many short texts, no web search): the small model is ~40x cheaper per token
+    judge_model: str = field(default_factory=lambda: os.environ.get("HALLENRADAR_JUDGE_MODEL", "claude-haiku-5-5"))
     # Stock review of existing projects against the Junckers scope (no web search, so a small model is enough)
     review_model: str = field(default_factory=lambda: os.environ.get("HALLENRADAR_REVIEW_MODEL", "claude-haiku-5-5"))
     scheduler: bool = field(default_factory=lambda: os.environ.get("HALLENRADAR_SCHEDULER", "1") == "1")
     # How many (country, region) slots the nightly search processes.
     # Weekend: all regions from these angles (sport, wohnungsbau, gewerblich, architekten), from Saturday night.
-    weekend_modes: tuple = field(default_factory=lambda: _modes(os.environ.get("HALLENRADAR_WEEKEND_MODES", "")))
-    # Extra slots on weekday nights (0 = only the weekend search).
+    # Web search over all regions. Default: only by hand (Quellen → "Komplette Suche starten").
+    # HALLENRADAR_SEARCH_DAY=1 would run it automatically once a month from the 1st (search hour).
+    sweep_modes: tuple = field(default_factory=lambda: _modes(
+        os.environ.get("HALLENRADAR_SEARCH_MODES", "") or os.environ.get("HALLENRADAR_WEEKEND_MODES", "")))
+    search_day: int = field(default_factory=lambda: min(28, max(0, _int("HALLENRADAR_SEARCH_DAY", 0))))  # 0 = off
+    # Extra slots on other nights (0 = only the monthly search).
     search_slots_per_night: int = field(default_factory=lambda: _int("HALLENRADAR_SLOTS_PER_NIGHT", 0))
     search_hour: int = field(default_factory=lambda: _int("HALLENRADAR_SEARCH_HOUR", 2))
     # Monday mail with the new projects to everyone with radar access (hour, 0-23; -1 = off).
     digest_hour: int = field(default_factory=lambda: _int("HALLENRADAR_DIGEST_HOUR", 7))
     digest_min_relevance: int = field(default_factory=lambda: _int("HALLENRADAR_DIGEST_MIN_RELEVANCE", 40))
     # New projects the assistant verifies automatically per day (0 = only on request).
-    auto_verify_per_day: int = field(default_factory=lambda: _int("HALLENRADAR_AUTO_VERIFY", 5))
+    # Automatic assistant checks per night (web research, the most expensive job) – 0 = only on demand
+    auto_verify_per_day: int = field(default_factory=lambda: _int("HALLENRADAR_AUTO_VERIFY", 0))
     # Projects per night that get a contact suggestion before anyone opens them (opening one searches right away)
-    contacts_per_night: int = field(default_factory=lambda: _int("HALLENRADAR_CONTACTS_PER_NIGHT", 20))
+    contacts_per_night: int = field(default_factory=lambda: _int("HALLENRADAR_CONTACTS_PER_NIGHT", 5))
     linkedin_client_id: str = field(default_factory=lambda: os.environ.get("LINKEDIN_CLIENT_ID", ""))
     linkedin_client_secret: str = field(default_factory=lambda: os.environ.get("LINKEDIN_CLIENT_SECRET", ""))
     linkedin_api_version: str = field(default_factory=lambda: os.environ.get("LINKEDIN_API_VERSION", "202609"))

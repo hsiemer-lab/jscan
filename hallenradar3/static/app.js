@@ -342,6 +342,9 @@ async function viewRadar() {
     const rows = await api("/api/projects?" + params);
     whenTranslated(rows.some((p) => p.translating), load);
     count.textContent = `${rows.length} Projekte`;
+    const filtered = !!(f.q.trim() || f.segment || f.group || f.country || f.status || f.rel !== "0");
+    drawTiles(rows, filtered);
+    extras.then(() => drawTiles(rows, filtered));
     list.replaceChildren(...(rows.length ? rows.map((p) => h("a", { class: "item", href: `#projekt/${p.id}` },
       h("strong", {}, p.title),
       h("span", { class: "row" }, segmentPill(p.segment), statusPill(p.status)),
@@ -371,20 +374,23 @@ async function viewRadar() {
     if (r) location.hash = `projekt/${r.id}`;
   });
   const addBtn = h("button", { onclick: () => { addForm.hidden = !addForm.hidden; } }, "+ Projekt erfassen");
+  // Tiles at the top follow the current selection; the extra (non-project) tiles are loaded once.
   const metrics = h("div", { class: "metrics" });
-  (async () => {
-    const all = await api("/api/projects");
-    const tiles = [["#radar", "Radarprojekte", all.length],
-      ["#radar", "Neu in 7 Tagen", all.filter((p) => p.first_seen > Date.now() / 1000 - 7 * 864e2).length],
-      ["#crm", "In meinem CRM", all.filter((p) => p.assigned_to === me.id).length]];
-    if (me.role === "inhaber" && me.pending) tiles.push(["#team", "Registrierungen zur Freigabe", me.pending]);
+  let extraTiles = [];
+  const drawTiles = (rows, filtered) => {
+    const tiles = [["#radar", filtered ? "In der Auswahl" : "Radarprojekte", rows.length],
+      ["#radar", "Neu in 7 Tagen", rows.filter((p) => p.first_seen > Date.now() / 1000 - 7 * 864e2).length],
+      ["#crm", "In meinem CRM", rows.filter((p) => p.assigned_to === me.id).length], ...extraTiles];
+    metrics.replaceChildren(...tiles.map(([href, label, n]) => h("a", { href }, h("span", {}, label), h("strong", {}, n))));
+  };
+  const extras = (async () => {
+    if (me.role === "inhaber" && me.pending) extraTiles.push(["#team", "Registrierungen zur Freigabe", me.pending]);
     if (me.assistant) {
       const inbox = await api("/api/assistant/inbox");
       const today = new Date().toISOString().slice(0, 10);
-      tiles.push(["#assistent", "Entwürfe zur Freigabe", inbox.drafts.length],
+      extraTiles.push(["#assistent", "Entwürfe zur Freigabe", inbox.drafts.length],
         ["#assistent", "Nachfassen fällig", inbox.followups.filter((f) => f.followup_at <= today).length]);
     }
-    metrics.replaceChildren(...tiles.map(([href, label, n]) => h("a", { href }, h("span", {}, label), h("strong", {}, n))));
   })().catch(() => {});
   render(h("h1", {}, "JSCAN"), metrics, h("div", { class: "filters" }, q, segment, group, land, status, rel),
     h("div", { class: "row" }, count, addBtn, originalToggle(viewRadar)), addForm, list);
@@ -757,16 +763,21 @@ async function viewSources() {
   const parts = [h("h1", {}, "Quellen und Suchläufe")];
   const modeLabel = (m) => runs.modes[m] || m;
 
-  // automatic schedule and weekend progress
-  const done = runs.coverage.filter((c) => c.last_run > Date.now() / 1000 - 7 * 864e2).length;
+  // automatic schedule and progress of this month's web search
+  const now = new Date();
+  const day = runs.search_day || 1;  // by hand: count from the 1st of the month
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), day).getTime() / 1000;
+  const since = now.getTime() / 1000 >= monthStart ? monthStart : new Date(now.getFullYear(), now.getMonth() - 1, day).getTime() / 1000;
+  const done = runs.coverage.filter((c) => c.last_run >= since).length;
   parts.push(h("div", { class: "card" }, h("h2", {}, "Automatischer Ablauf"),
     h("ul", {},
-      h("li", {}, `Wochenende (ab Samstag nachts): Websuche über alle Regionen – ${runs.weekend_modes.map((m) => tr(modeLabel(m))).join(", ")}`),
-      h("li", {}, "Jede Nacht: Vergabeportale (TED, simap.ch, PNCP, SECOP II), danach Prüfung und Nachfassen durch den Assistenten"),
+      runs.search_day ? h("li", {}, `Einmal im Monat (am ${runs.search_day}., nachts): Websuche über alle Regionen – ${runs.sweep_modes.map((m) => tr(modeLabel(m))).join(", ")}`)
+        : h("li", {}, "Websuche: nur auf Knopfdruck – unten „Komplette Suche starten“"),
+      h("li", {}, "Jede Nacht: Vergabeportale (TED, simap.ch, PNCP, SECOP II), Ansprechpartner für einige neue Projekte und fälliges Nachfassen des Assistenten"),
       h("li", {}, "Alle zwei Stunden: Alerts (Suchbegriffe und Google-Alerts-Feeds)"),
       h("li", {}, "Freitag nachts: JSCAN lernt aus den Entscheidungen des Teams (siehe „Lernen“)"),
       runs.digest.hour >= 0 ? h("li", {}, `Montag ${runs.digest.hour}:00 Uhr: E-Mail mit den neuen Projekten (Relevanz ab ${runs.digest.min_relevance}) an alle mit Radar-Zugang – jeweils nur ihre Regionen`) : null),
-    h("p", { class: "meta" }, `Websuche der letzten 7 Tage: ${done} von ${runs.coverage.length} Suchaufträgen erledigt.`)));
+    h("p", { class: "meta" }, `Websuche seit dem ${new Date(since * 1000).toLocaleDateString(LOCALE[LANG])}: ${done} von ${runs.coverage.length} Suchaufträgen erledigt.`)));
 
   // portals
   const portalBtn = isOwner ? h("button", { disabled: runs.jobs.portale === "läuft" }, runs.jobs.portale === "läuft" ? "Portale werden abgefragt …" : "Portale jetzt abfragen") : null;
@@ -788,12 +799,37 @@ async function viewSources() {
     const slots = h("input", { type: "number", min: 1, max: 30, value: 3 });
     const go = h("button", { class: "primary", disabled: !me.ai || runs.jobs.suche === "läuft" },
       runs.jobs.suche === "läuft" ? "Suche läuft …" : "Suche starten");
-    go.addEventListener("click", () => act(go, async () => {
+    go.addEventListener("click", () => {
+      if (!window.confirm(`${tr("Websuche starten?")}\n\n${tr("Suchaufträge")}: ${slots.value}\n${costLine(Number(slots.value))}`)) return;
+      act(go, async () => {
       const chosen = [...countries.selectedOptions].map((o) => o.value);
       const r = await api("/api/search/run", { method: "POST", body: { countries: chosen, slots: Number(slots.value), modes: checkedRegions(modes) } });
       toast(`Gestartet: ${r.started.join(", ")}`); viewSources();
-    }));
-    parts.push(h("div", { class: "card" }, h("h2", {}, "Websuche jetzt starten"),
+    });
+    });
+    // complete search over all regions – by hand only, after a confirmation with size and cost
+    const est = runs.estimate;
+    const costLine = (n) => est.usd !== null && est.usd !== undefined
+      ? `${tr("Geschätzte Kosten")}: ≈ ${Math.round((est.usd / est.slots) * n)} USD (${tr("Durchschnitt bisheriger Läufe")})`
+      : `${tr("Kosten: noch keine Erfahrungswerte – je Auftrag bis zu 12 Websuchen plus Auswertung durch Claude.")}`;
+    const sweeping = runs.jobs["suche-komplett"] === "läuft";
+    const sweep = h("button", { class: "primary", disabled: !me.ai || sweeping || runs.jobs.suche === "läuft" },
+      sweeping ? "Komplette Suche läuft …" : "Komplette Suche starten");
+    sweep.addEventListener("click", () => {
+      const message = `${tr("Komplette Websuche über alle Regionen starten?")}\n\n${tr("Suchaufträge")}: ${est.slots}\n${costLine(est.slots)}\n\n${tr("Die Suche läuft im Hintergrund und kann jederzeit angehalten werden.")}`;
+      if (!window.confirm(message)) return;
+      act(sweep, async () => { await api("/api/search/sweep", { method: "POST" }); viewSources(); }, "Die komplette Suche läuft.");
+    });
+    const stop = h("button", { class: "danger" }, "Anhalten");
+    stop.addEventListener("click", () => act(stop, async () => { await api("/api/search/stop", { method: "POST" }); },
+      "Die Suche hält nach dem laufenden Auftrag an."));
+    const jobState = runs.jobs["suche-komplett"] || "";
+    parts.push(h("div", { class: "card" }, h("h2", {}, "Komplette Suche"),
+      h("p", { class: "meta" }, `${tr("Alle Regionen aus allen Blickwinkeln")} (${runs.sweep_modes.map((m) => tr(modeLabel(m))).join(", ")}): ${est.slots} ${tr("Suchaufträge")}. ${costLine(est.slots)}`),
+      h("p", { class: "meta" }, `${done} von ${runs.coverage.length} Suchaufträgen seit dem ${new Date(since * 1000).toLocaleDateString(LOCALE[LANG])} erledigt.`),
+      jobState.startsWith("Fehler") ? h("p", { class: "notice" }, jobState) : null,
+      h("div", { class: "row" }, sweep, sweeping || runs.jobs.suche === "läuft" ? stop : null)));
+    parts.push(h("div", { class: "card" }, h("h2", {}, "Teilsuche starten"),
       h("p", { class: "meta" }, "Ohne Länderauswahl werden die Suchaufträge genommen, die am längsten warten."),
       h("div", {}, h("p", { class: "meta" }, "Blickwinkel"), modes),
       h("div", { class: "row" }, h("label", {}, "Länder (Mehrfachauswahl)", countries), h("label", {}, "Anzahl Suchaufträge", slots), go)));

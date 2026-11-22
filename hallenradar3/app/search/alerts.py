@@ -218,7 +218,7 @@ def judge_pending(db: Database, ai: AI) -> dict:
         verdicts = ai.extract("alerts", JUDGE_SYSTEM,
                               (learned + "\n\n" if learned else "")
                               + f"Erlaubte Länder: {allowed}\n\nMeldungen:\n{json.dumps(payload, ensure_ascii=False)}",
-                              AlertVerdicts)
+                              AlertVerdicts, model=ai.judge_model)
         by_index = {v.index: v for v in verdicts.items}
         for i, item in enumerate(items):
             verdict = by_index.get(i)

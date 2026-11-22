@@ -56,6 +56,8 @@ class Research:
 
 
 class AI:
+    judge_model: str | None = None  # small model for high-volume judging (set from the settings)
+
     def __init__(self, db: Database, model: str, key_file: Path, client: anthropic.Anthropic | None = None):
         self.db = db
         self.model = model
