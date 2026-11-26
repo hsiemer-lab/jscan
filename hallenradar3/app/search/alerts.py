@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field
 
 from ..ai import AI, AIError
 from ..db import Database, now
-from ..regions import COUNTRIES, country_name
+from ..regions import COUNTRIES, REGIONS, country_name
 from .merge import upsert
 from . import learning
 from .scope import RELEVANCE, SCOPE
@@ -131,9 +131,20 @@ def classify(db: Database, ai: AI, model: str) -> int:
     return sorted_
 
 
-def add_many(db: Database, text: str, market: str, created_by: int | None = None) -> dict:
-    """One alert per line: a https address is a Google Alerts feed, anything else a search term."""
-    if market not in MARKETS:
+def region_markets(region: str) -> list[str]:
+    """Countries a search-term alert can ask Google News in, for one region."""
+    return [m for m in MARKETS if m in REGIONS.get(region, ("", []))[1]]
+
+
+def add_many(db: Database, text: str, market: str, created_by: int | None = None, region: str = "") -> dict:
+    """One alert per line: a https address is a Google Alerts feed, anything else a search term.
+
+    `market` is one country, or "alle" for every country of `region` (one alert per country)."""
+    region = region or ("dach" if market in ("DE", "AT", "CH") else "latam")
+    if region not in REGIONS:
+        raise ValueError("Unbekannte Region.")
+    markets = region_markets(region) if market == "alle" else [market]
+    if not all(m in MARKETS and m in REGIONS[region][1] for m in markets):
         raise ValueError("Unbekannter Markt.")
     added, skipped = [], []
     with db.tx() as conn:
@@ -151,18 +162,22 @@ def add_many(db: Database, text: str, market: str, created_by: int | None = None
                 except ValueError:
                     skipped.append(f"{line} (keine https-Adresse)")
                     continue
-                label, query, feed_market = "Google Alert " + url.rstrip("/").split("/")[-1][:12], "", ""
+                entries = [(url, "Google Alert " + url.rstrip("/").split("/")[-1][:12], "", "")]
             else:
                 query = clean_query(line)
                 if len(query) < 3:
                     skipped.append(f"{line} (zu kurz)")
                     continue
-                url, label, feed_market = news_url(query, market), query, market
-            cur = conn.execute("INSERT OR IGNORE INTO alert_feeds (url, label, query, market, segment, created_by) VALUES (?,?,?,?,?,?)",
-                               (url, label, query, feed_market, guess_segment(query or label), created_by))
-            if cur.rowcount:
+                entries = [(news_url(query, m), query, query, m) for m in markets]
+            new = 0
+            for url, label, query, feed_market in entries:
+                cur = conn.execute("INSERT OR IGNORE INTO alert_feeds (url, label, query, market, segment, created_by, region) "
+                                   "VALUES (?,?,?,?,?,?,?)",
+                                   (url, label, query, feed_market, guess_segment(query or label), created_by, region))
+                new += cur.rowcount
+            if new:
                 added.append(label)
-                count += 1
+                count += new
             else:
                 skipped.append(f"{line} (gibt es schon)")
     return {"added": added, "skipped": skipped}

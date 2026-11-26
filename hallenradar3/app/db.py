@@ -344,7 +344,8 @@ class Database:
             "alert_feeds": [("query", "TEXT NOT NULL DEFAULT ''"), ("market", "TEXT NOT NULL DEFAULT ''"),
                             # sorted by Claude: segment (sport/wohnungsbau/gewerblich/'') and a short topic
                             ("segment", "TEXT NOT NULL DEFAULT ''"), ("topic", "TEXT NOT NULL DEFAULT ''"),
-                            ("created_by", "INTEGER REFERENCES users(id) ON DELETE SET NULL")],
+                            ("created_by", "INTEGER REFERENCES users(id) ON DELETE SET NULL"),
+                            ("region", "TEXT NOT NULL DEFAULT ''")],  # dach or latam: alerts are told apart only by region
             # where a removed project had come from (for learning which channels bring noise)
             "blocked_projects": [("vias", "TEXT NOT NULL DEFAULT ''"), ("segment", "TEXT NOT NULL DEFAULT ''")],  # '' = main mailbox, 'court' = Court Buddy mailbox
         }
@@ -355,6 +356,9 @@ class Database:
                     conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
                     if (table, name) == ("projects", "segment"):  # until now JSCAN only searched sports halls
                         conn.execute("UPDATE projects SET segment='sport'")
+                    if (table, name) == ("alert_feeds", "region"):  # existing alerts: region from their country
+                        conn.execute("UPDATE alert_feeds SET region=CASE WHEN market IN ('DE','AT','CH') THEN 'dach' "
+                                     "WHEN market!='' THEN 'latam' ELSE 'dach' END")
 
     def connect(self) -> sqlite3.Connection:
         conn = getattr(self._local, "conn", None)

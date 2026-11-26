@@ -1037,13 +1037,12 @@ function sentCard(name, email, link, reset = false) {
 }
 
 // ---------- alerts (own tab) ----------
-const ALERT_GROUPS = [["sport", "Sport"], ["wohnungsbau", "Wohnungsbau"], ["gewerblich", "Gewerblich"], ["", "Bereichsübergreifend"]];
 
 async function viewAlerts() {
   const [feeds, runs] = await Promise.all([api("/api/feeds"), api("/api/runs")]);
   const canEdit = !!me.alerts_admin;
   const parts = [h("h1", {}, "Alerts"),
-    h("p", { class: "meta" }, "Alarme suchen jeden Abend nach neuen Meldungen – als Suchbegriff bei Google News oder als Feed aus Google Alerts. Claude sortiert jeden Alarm nach Bereich und Thema und prüft jede Meldung gegen die Junckers-Abgrenzung; nur passende werden zu Projekten. Neue Alarme werden sofort einmal abgefragt; mit „Testen“ siehst du, wie viele Meldungen ein Alarm gerade liefert.")];
+    h("p", { class: "meta" }, "Alarme suchen jeden Abend nach neuen Meldungen – als Suchbegriff bei Google News oder als Feed aus Google Alerts, getrennt nach den Regionen DACH und Zentralamerika, Karibik & Südamerika. Claude prüft jede Meldung gegen die Junckers-Abgrenzung; nur passende werden zu Projekten. Neue Alarme werden sofort einmal abgefragt; mit „Testen“ siehst du, wie viele Meldungen ein Alarm gerade liefert.")];
   const active = feeds.filter((f) => f.active);
   const totals = feeds.reduce((a, f) => ({ items: a.items + f.items, taken: a.taken + f.taken }), { items: 0, taken: 0 });
   parts.push(h("div", { class: "metrics" },
@@ -1054,18 +1053,23 @@ async function viewAlerts() {
   if (canEdit) {
     const fetchBtn = h("button", { disabled: runs.jobs.alerts === "läuft" }, runs.jobs.alerts === "läuft" ? "Alerts werden abgerufen …" : "Alerts jetzt abrufen");
     fetchBtn.addEventListener("click", () => act(fetchBtn, async () => { await api("/api/alerts/run", { method: "POST" }); viewAlerts(); }, "Alerts werden abgerufen."));
-    const sortBtn = h("button", { disabled: runs.jobs["alerts-sortieren"] === "läuft" || !me.ai },
-      runs.jobs["alerts-sortieren"] === "läuft" ? "Claude sortiert …" : "Neu sortieren lassen");
-    sortBtn.addEventListener("click", () => act(sortBtn, async () => { await api("/api/feeds/sort", { method: "POST" }); viewAlerts(); }, "Claude sortiert die Alarme."));
-    const market = h("select", { name: "market" }, ...ALERT_MARKETS.map((c) => h("option", { value: c }, country(c))));
+    const myRegions = me.role === "inhaber" ? REGION_KEYS : REGION_KEYS.filter((k) => (me.regions || []).includes(k));
+    const region = h("select", { name: "region" }, ...myRegions.map((k) => h("option", { value: k }, regionName(k))));
+    const market = h("select", { name: "market" });
+    const fillMarkets = () => {
+      const codes = ALERT_MARKETS.filter((c) => (meta.groups[REGION_GROUP[region.value]] || []).includes(c));
+      market.replaceChildren(h("option", { value: "alle" }, "Alle Länder der Region"), ...codes.map((c) => h("option", { value: c }, country(c))));
+    };
+    region.addEventListener("change", fillMarkets);
+    fillMarkets();
     const form = h("form", { class: "stack" },
       h("label", {}, "Alarme, je Zeile einer",
         h("textarea", { name: "lines", required: true, rows: 6,
           placeholder: "z. B.\nAusschreibung Sporthalle\nNeubau Dreifeldhalle\nWohnquartier Parkett Baubeginn\nHotel Neubau Parkett\nhttps://www.google.de/alerts/feeds/…" })),
-      h("label", {}, "Land für Suchbegriffe", market),
+      h("div", { class: "row" }, h("label", {}, "Region", region), h("label", {}, "Land für Suchbegriffe", market)),
       h("p", { class: "meta" }, "Platzhalter wie [Stadt] oder [Bundesland] lässt JSCAN weg – ein Alarm sucht ohnehin im ganzen Land. Bestehende Google Alerts übernimmst du, indem du dort bei „Zustellung an“ den Punkt „RSS-Feed“ wählst und die Feed-Adresse hier einfügst."),
       h("p", { class: "meta" }, "Tipp: Ein Suchbegriff findet nur Meldungen, die alle Wörter enthalten, und nur auf Nachrichtenseiten. Kurze Begriffe finden mehr. Mit OR verbindest du Varianten, z. B. „Neubau Sporthalle OR Turnhalle OR Dreifeldhalle“. Seiten von Gemeinden und Ämtern erreichen die RSS-Feeds aus Google Alerts besser."),
-      h("div", { class: "row" }, h("button", { class: "primary" }, "Alarme anlegen"), fetchBtn, sortBtn));
+      h("div", { class: "row" }, h("button", { class: "primary" }, "Alarme anlegen"), fetchBtn));
     const result = h("div");
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1079,7 +1083,7 @@ async function viewAlerts() {
       sessionStorage.removeItem("alertResult");
       result.replaceChildren(h("div", { class: "card ai-out" }, h("p", {}, `${last.added.length} Alarme angelegt.`),
         last.skipped.length ? h("p", { class: "meta" }, "Nicht angelegt: ", last.skipped.join(" · ")) : null,
-        last.added.length && me.ai ? h("p", { class: "meta" }, "Claude sortiert sie gleich nach Bereich und Thema.") : null));
+        last.added.length ? h("p", { class: "meta" }, "Sie werden gleich zum ersten Mal abgefragt.") : null));
     }
     parts.push(h("details", { class: "card review", open: !feeds.length || !!last },
       h("summary", {}, h("strong", {}, "Alarme anlegen")), result, form));
@@ -1093,6 +1097,7 @@ async function viewAlerts() {
     h("td", {}, f.items ? h("span", { class: "pill" + (rate(f) >= 20 ? " ok" : rate(f) === 0 && f.items >= 20 ? " hot" : "") }, `${rate(f)} %`) : "–"),
     h("td", {}, fmtDateTime(f.last_polled)),
     h("td", {}, canEdit ? h("div", { class: "row" },
+      !f.query ? regionSelect(f) : null,
       h("button", { onclick: (e) => act(e.currentTarget, async () => {
         const r = await api(`/api/feeds/${f.id}/test`, { method: "POST" });
         toast(r.error ? r.error : `${tr("Liefert gerade")} ${r.items} ${tr("Meldungen")}, ${r.new} ${tr("davon neu")}.`);
@@ -1101,18 +1106,22 @@ async function viewAlerts() {
       h("button", { onclick: (e) => act(e.currentTarget, async () => { await api(`/api/feeds/${f.id}`, { method: "PATCH", body: { active: !f.active } }); viewAlerts(); },
         f.active ? "Alarm pausiert." : "Alarm läuft wieder.") }, f.active ? "Pausieren" : "Fortsetzen"),
       h("button", { class: "danger", onclick: (e) => { if (confirm("Alarm entfernen?")) act(e.currentTarget, async () => { await api(`/api/feeds/${f.id}`, { method: "DELETE" }); viewAlerts(); }); } }, "Entfernen")) : ""));
+  // Google Alerts feeds have no country: the region is chosen here
+  const regionSelect = (f) => {
+    const sel = h("select", { "aria-label": "Region" }, ...REGION_KEYS.map((k) => h("option", { value: k, selected: k === f.region }, regionName(k))));
+    sel.addEventListener("change", () => act(sel, async () => { await api(`/api/feeds/${f.id}`, { method: "PATCH", body: { region: sel.value } }); viewAlerts(); },
+      "Region gespeichert."));
+    return sel;
+  };
   const table = (rows) => h("div", { class: "scroll" }, h("table", {},
     h("tr", {}, h("th", {}, "Alarm"), h("th", {}, "Meldungen"), h("th", {}, "übernommen"), h("th", {}, "Ausbeute"), h("th", {}, "zuletzt"), h("th", {}, "")),
     ...rows.map(row)));
-  // grouped by segment, then topic; the most productive topics and alarms first
-  for (const [seg, label] of ALERT_GROUPS) {
-    const inSeg = feeds.filter((f) => (f.segment || "") === seg);
-    if (!inSeg.length) continue;
-    const topics = [...new Set(inSeg.map((f) => f.topic || "Noch nicht sortiert"))]
-      .map((t) => [t, inSeg.filter((f) => (f.topic || "Noch nicht sortiert") === t).sort((a, b) => b.taken - a.taken || rate(b) - rate(a))])
-      .sort((a, b) => b[1].reduce((n, f) => n + f.taken, 0) - a[1].reduce((n, f) => n + f.taken, 0));
-    parts.push(h("h2", {}, tr(label), h("span", { class: "meta" }, ` · ${inSeg.length}`)),
-      ...topics.flatMap(([topic, rows]) => [h("h3", {}, `${topic} (${rows.length})`), table(rows)]));
+  // told apart only by region; the most productive alarms first
+  const regionOf = (f) => f.region || "";
+  for (const key of [...REGION_KEYS, ""]) {
+    const rows = feeds.filter((f) => regionOf(f) === key).sort((a, b) => b.taken - a.taken || rate(b) - rate(a) || a.label.localeCompare(b.label));
+    if (!rows.length) continue;
+    parts.push(h("h2", {}, key ? regionName(key) : "Ohne Region", h("span", { class: "meta" }, ` · ${rows.length}`)), table(rows));
   }
   if (!feeds.length) parts.push(h("p", { class: "empty" }, canEdit ? "Noch keine Alarme – leg oben die ersten an." : "Noch keine Alarme."));
   render(...parts);
@@ -1127,6 +1136,7 @@ async function viewAlerts() {
 // ---------- team ----------
 const REGION_KEYS = ["dach", "latam"];
 const ALERT_MARKETS = ["DE", "AT", "CH", "BR", "MX", "CO", "CL", "AR", "PE"];
+const REGION_GROUP = { dach: "DACH", latam: "Zentralamerika, Karibik & Südamerika" };
 const RESET_MAIL = {
   de: ["Neues Passwort für {area}", "Hallo {name},\n\nüber diesen persönlichen Link legst du ein neues Passwort für {area} fest (gültig 24 Stunden):\n\n{link}\n\nViele Grüße\n{me}"],
   en: ["New password for {area}", "Hello {name},\n\nuse this personal link to set a new password for {area} (valid for 24 hours):\n\n{link}\n\nBest regards\n{me}"],

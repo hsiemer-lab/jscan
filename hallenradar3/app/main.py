@@ -1035,11 +1035,12 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
 
     @app.get("/api/feeds")
     def feeds(user=Depends(radar_user)):
+        mine = list(REGIONS) if user["role"] == "inhaber" else parse_regions(user["regions"])
         rows = db.all("SELECT f.*, COALESCE(u.name, '') AS created_by_name, "
                       "(SELECT COUNT(*) FROM alert_items i WHERE i.feed_id=f.id) AS items, "
                       "(SELECT COUNT(*) FROM alert_items i WHERE i.feed_id=f.id AND i.state='übernommen') AS taken "
-                      "FROM alert_feeds f LEFT JOIN users u ON u.id=f.created_by ORDER BY f.segment, f.topic, f.label")
-        localize_titles(user, rows, "topic")  # topics are written by Claude in German
+                      "FROM alert_feeds f LEFT JOIN users u ON u.id=f.created_by WHERE f.region IN (%s) "
+                      "ORDER BY f.region, f.label, f.market" % ",".join("?" * len(mine)), mine)
         return rows
 
     def sort_alerts_later():
@@ -1071,16 +1072,18 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
 
     class FeedLines(BaseModel):
         lines: str
-        market: str = "DE"
+        market: str = "alle"  # one country, or every country of the region
+        region: str = "dach"
 
     @app.post("/api/feeds/bulk")
     def add_feeds(body: FeedLines, user=Depends(alerts_editor)):
         try:
-            result = alerts.add_many(db, body.lines, body.market, user["id"])
+            if user["role"] != "inhaber" and body.region not in parse_regions(user["regions"]):
+                raise HTTPException(403, "Alarme legst du für deine eigene Region an.")
+            result = alerts.add_many(db, body.lines, body.market, user["id"], body.region)
         except ValueError as e:
             raise HTTPException(400, str(e)) from None
         if result["added"]:
-            sort_alerts_later()
             try:  # new alerts are fetched right away, not only in the evening
                 state.background("alerts", alerts.run, db, state.ai)
             except HTTPException:
@@ -1100,13 +1103,19 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
                      "FROM alert_feeds f WHERE f.id=?", (feed_id,))
         return {"new": added, "items": row["items"], "error": row["last_error"]}
 
-    class FeedActive(BaseModel):
-        active: bool
+    class FeedChange(BaseModel):
+        active: bool | None = None
+        region: str | None = None
 
     @app.patch("/api/feeds/{feed_id}")
-    def pause_feed(feed_id: int, body: FeedActive, _=Depends(alerts_editor)):
+    def change_feed(feed_id: int, body: FeedChange, _=Depends(alerts_editor)):
+        if body.region is not None and body.region not in REGIONS:
+            raise HTTPException(400, "Unbekannte Region.")
         with db.tx() as conn:
-            conn.execute("UPDATE alert_feeds SET active=? WHERE id=?", (int(body.active), feed_id))
+            if body.active is not None:
+                conn.execute("UPDATE alert_feeds SET active=? WHERE id=?", (int(body.active), feed_id))
+            if body.region is not None:
+                conn.execute("UPDATE alert_feeds SET region=? WHERE id=?", (body.region, feed_id))
         return {"ok": True}
 
     @app.delete("/api/feeds/{feed_id}")

@@ -94,3 +94,23 @@ def test_single_alert_can_be_tested_right_away(app, owner, monkeypatch):
     r = owner.post(f"/api/feeds/{feed['id']}/test").json()
     assert r == {"new": 1, "items": 1, "error": ""}
     assert owner.post("/api/feeds/9999/test").status_code == 404
+
+
+def test_alerts_are_told_apart_by_region_only(app, owner):
+    r = owner.post("/api/feeds/bulk", json={"lines": "Neubau Sporthalle", "market": "alle", "region": "dach"}).json()
+    assert r["added"] == ["Neubau Sporthalle"]
+    r = owner.post("/api/feeds/bulk", json={"lines": "coliseo cubierto\nhttps://www.google.de/alerts/feeds/1/2", "market": "CO", "region": "latam"}).json()
+    assert len(r["added"]) == 2
+    feeds = owner.get("/api/feeds").json()
+    dach = sorted(f["market"] for f in feeds if f["region"] == "dach")
+    assert dach == ["AT", "CH", "DE"]                                   # one alert per country of the region
+    assert {(f["label"], f["market"]) for f in feeds if f["region"] == "latam"} == {("coliseo cubierto", "CO"), ("Google Alert 2", "")}
+    assert owner.post("/api/feeds/bulk", json={"lines": "x y z", "market": "DE", "region": "latam"}).status_code == 400
+    google = next(f for f in feeds if not f["market"])
+    assert owner.patch(f"/api/feeds/{google['id']}", json={"region": "dach"}).status_code == 200
+    # colleagues see and create alerts only for their own region
+    helper = invite_and_login(app, owner, "kollege", "alerts@example.test", regions=["dach"])
+    uid = next(u["id"] for u in owner.get("/api/users").json() if u["email"] == "alerts@example.test")
+    owner.patch(f"/api/users/{uid}", json={"alerts_admin": True})
+    assert {f["region"] for f in helper.get("/api/feeds").json()} == {"dach"}
+    assert helper.post("/api/feeds/bulk", json={"lines": "ginásio", "market": "BR", "region": "latam"}).status_code == 403
