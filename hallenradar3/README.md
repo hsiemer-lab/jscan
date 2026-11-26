@@ -65,22 +65,22 @@ API-Schlüssel), z. B. nachts mit `sqlite3 data/hallenradar.sqlite3 ".backup /pf
 
 ## Automatischer Ablauf
 
-- Alle zwei Stunden: Alerts – Suchbegriffe, die JSCAN selbst bei Google News abfragt, und
-  RSS-Feeds aus Google Alerts (eigener Reiter **Alerts**: zeilenweise anlegen, von Claude nach Bereich
-  und Thema sortiert, mit Ausbeute je Alarm). Anlegen dürfen der Inhaber und Kollegen mit dem Recht
-  „Alerts verwalten“ (Haken unter **Team**; sie sehen die Websuche, starten sie aber nicht).
-- Jede Nacht: Vergabeportale (TED, simap.ch, PNCP, SECOP II: Sporthallen und Lose für Parkett/Holzboden),
-  danach sucht JSCAN Ansprechpartner für neue Projekte (`HALLENRADAR_CONTACTS_PER_NIGHT`), der Assistent
-  prüft neue Projekte und fasst fällige nach. Wer ein Projekt ohne Ansprechpartner öffnet, startet die
-  Kontaktsuche sofort.
-- Websuche über alle Regionen aus vier Blickwinkeln (Sport, Wohnungsbau, Gewerblich, Architekten und
-  Wettbewerbe): nur auf Knopfdruck unter **Quellen → Komplette Suche starten** (mit Bestätigung und
-  Kostenschätzung, jederzeit anhaltbar). Mit `HALLENRADAR_SEARCH_DAY=1` liefe sie automatisch einmal im
-  Monat ab dem 1.
-- Freitag nachts: JSCAN lernt aus den Entscheidungen des Teams neue Regeln und Suchbegriffe
-  (**Quellen → Lernen**; Regeln streichen oder eigene ergänzen).
-- Montag 7 Uhr: Mail an jede Person mit Radar-Zugang mit den neuen Projekten ihrer Regionen
-  (Systemmail; abbestellbar unter **Mein Konto**).
+Zeiten in `HALLENRADAR_TIMEZONE` (Standard Europe/Berlin):
+
+- Kontaktsuche (beim Öffnen eines Projekts und abends für neue Projekte): gründlich über alle
+  Beteiligten; ist ein Architekturbüro genannt, öffnet sie dessen Team-, Projekt-, Kontakt- und
+  Impressumsseite. Fehlen danach noch E-Mail und Telefon, folgt eine zweite, gezielte Suche zum Büro.
+- Jeden Abend um 20 Uhr (`HALLENRADAR_SEARCH_HOUR`): Alerts (Suchbegriffe über Google News und
+  Google-Alerts-Feeds), Vergabeportale (TED, simap.ch, PNCP, SECOP II), Ansprechpartner für bis zu
+  5 neue Projekte, fälliges Nachfassen des Assistenten; freitags lernt JSCAN aus den Entscheidungen
+  des Teams. So sind die neuen Projekte am nächsten Morgen im System.
+- Jeden Morgen um 7 Uhr, wenn es neue Projekte gibt: Projektmail an jede Person mit Radar-Zugang
+  mit den neuen Projekten ihrer Regionen (gestaltet, nach Bereich gruppiert, mit Ansprechpartner);
+  montags auch nur mit fälligen Nachfass-Terminen. Abbestellen unter **Mein Konto**.
+- Websuche über alle Regionen: nur auf Knopfdruck unter **Quellen → Komplette Suche starten**
+  (Bestätigung mit Kostenschätzung, jederzeit anhaltbar).
+- Verlorene und verworfene Projekte blendet JSCAN aus; sie sind über den Status-Filter im Radar zu
+  finden.
 
 ## Kosten
 

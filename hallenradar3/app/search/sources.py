@@ -136,8 +136,6 @@ DIRECTORY = {
     "PA": {"sport": ["PanamaCompra", "PANDEPORTES"], "architekten": ["Sociedad Panameña de Ingenieros y Arquitectos"]},
     "GT": {"sport": ["Guatecompras"], "architekten": ["Colegio de Arquitectos de Guatemala"]},
     "DO": {"sport": ["Compras Dominicana (comprasdominicana.gob.do)", "Ministerio de Deportes"], "architekten": ["CODIA"]},
-    "PR": {"sport": ["Administración de Servicios Generales (subastas)", "Departamento de Recreación y Deportes"],
-           "architekten": ["Colegio de Arquitectos y Arquitectos Paisajistas de PR"]},
     "EC": {"sport": ["SERCOP (compraspublicas.gob.ec)"], "architekten": ["Colegio de Arquitectos del Ecuador"]},
     "UY": {"sport": ["Compras Estatales (comprasestatales.gub.uy)", "Secretaría Nacional del Deporte"], "architekten": ["Sociedad de Arquitectos del Uruguay"]},
     "PY": {"sport": ["Contrataciones Públicas (contrataciones.gov.py)"], "architekten": ["Asociación Paraguaya de Arquitectos"]},

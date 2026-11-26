@@ -49,6 +49,13 @@ def ensure_slots(db: Database):
                 conn.execute("DELETE FROM search_plan WHERE country=? AND region=? AND mode=?", tuple(row))
 
 
+def drop_removed_countries(db: Database) -> int:
+    """Delete projects (and their contacts, notes, drafts) from countries JSCAN no longer covers."""
+    with db.tx() as conn:
+        return conn.execute("DELETE FROM projects WHERE country NOT IN (%s)" % ",".join("?" * len(COUNTRIES)),
+                            list(COUNTRIES)).rowcount
+
+
 def next_slots(db: Database, count: int, countries: list[str] | None = None, modes: list[str] | None = None,
                before: int | None = None):
     """Slots that waited longest; `before` limits to slots not run since that time (monthly sweep)."""

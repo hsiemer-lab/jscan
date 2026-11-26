@@ -92,6 +92,9 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
     settings = settings or Settings()
     state = State(settings, ai_client)
     engine.ensure_slots(state.db)
+    removed = engine.drop_removed_countries(state.db)  # e.g. Puerto Rico, taken out of the search on 2026-11-26
+    if removed:
+        log.warning("removed %s projects from countries no longer searched", removed)
     scheduler = Scheduler(state)
 
     @asynccontextmanager
@@ -396,16 +399,12 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         return {"countries": {c: v[0] for c, v in COUNTRIES.items() if c in mine}, "groups": groups, "statuses": STATUSES,
                 "segments": SEGMENTS}
 
-    @app.get("/api/projects")
-    def projects(q: str = "", country: str = "", group: str = "", status: str = "", min_relevance: int = 0,
-                 segment: str = "", original: bool = False, user=Depends(radar_user)):
+    PAGE = 500
+
+    def project_filter(user, q: str, country: str, group: str, status: str, min_relevance: int, segment: str):
+        """WHERE clause shared by the list and its counts, so the tiles always match the selection."""
         mine = user_countries(user)
-        sql = ("SELECT p.id, p.title, p.segment, p.kind, p.country, p.region, p.city, p.stage, p.relevance, p.status, "
-               "p.followup_at, p.first_seen, p.last_seen, p.assigned_to, COALESCE(a.name, '') AS assignee, "
-               "(SELECT COUNT(*) FROM sources s WHERE s.project_id=p.id) AS sources, "
-               "(SELECT COUNT(*) FROM contacts c WHERE c.project_id=p.id) AS contacts "
-               "FROM projects p LEFT JOIN users a ON a.id=p.assigned_to WHERE p.relevance>=? "
-               "AND p.country IN (%s)" % ",".join("?" * len(mine)))
+        sql = "p.relevance>=? AND p.country IN (%s)" % ",".join("?" * len(mine))
         params: list = [min_relevance, *mine]
         if country:
             sql += " AND p.country=?"
@@ -419,13 +418,33 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         if status:
             sql += " AND p.status=?"
             params.append(status)
-        else:
-            sql += " AND p.status!='verworfen'"
+        else:  # lost and discarded projects only show up when someone filters for that status
+            sql += " AND p.status NOT IN ('verworfen','verloren')"
         if q.strip():
             like = f"%{q.strip()}%"
             sql += " AND (p.title LIKE ? OR p.city LIKE ? OR p.client_org LIKE ? OR p.architect LIKE ? OR p.summary LIKE ?)"
             params += [like] * 5
-        rows = db.all(sql + " ORDER BY p.last_seen DESC, p.relevance DESC LIMIT 500", params)
+        return sql, params
+
+    @app.get("/api/projects/stats")
+    def project_stats(q: str = "", country: str = "", group: str = "", status: str = "", min_relevance: int = 0,
+                      segment: str = "", user=Depends(radar_user)):
+        """Counts for the whole selection (the list itself is loaded in pages)."""
+        where, params = project_filter(user, q, country, group, status, min_relevance, segment)
+        row = db.one("SELECT COUNT(*) AS total, SUM(p.first_seen > ?) AS new7, SUM(p.assigned_to = ?) AS mine "
+                     f"FROM projects p WHERE {where}", [now() - 7 * 86400, user["id"], *params])
+        return {"total": row["total"], "new7": row["new7"] or 0, "mine": row["mine"] or 0}
+
+    @app.get("/api/projects")
+    def projects(q: str = "", country: str = "", group: str = "", status: str = "", min_relevance: int = 0,
+                 segment: str = "", offset: int = 0, original: bool = False, user=Depends(radar_user)):
+        where, params = project_filter(user, q, country, group, status, min_relevance, segment)
+        sql = ("SELECT p.id, p.title, p.segment, p.kind, p.country, p.region, p.city, p.stage, p.relevance, p.status, "
+               "p.followup_at, p.first_seen, p.last_seen, p.assigned_to, COALESCE(a.name, '') AS assignee, "
+               "(SELECT COUNT(*) FROM sources s WHERE s.project_id=p.id) AS sources, "
+               "(SELECT COUNT(*) FROM contacts c WHERE c.project_id=p.id) AS contacts "
+               f"FROM projects p LEFT JOIN users a ON a.id=p.assigned_to WHERE {where}")
+        rows = db.all(sql + " ORDER BY p.last_seen DESC, p.relevance DESC LIMIT ? OFFSET ?", [*params, PAGE, max(0, offset)])
         if original:
             return rows
         lang = user.get("language") or "de"
@@ -546,7 +565,8 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
             "(SELECT COUNT(*) FROM drafts d WHERE d.project_id=p.id AND d.status='entwurf') AS open_drafts, "
             "(SELECT MAX(d.sent) FROM drafts d WHERE d.project_id=p.id AND d.status='gesendet') AS last_sent "
             "FROM projects p LEFT JOIN contacts c ON c.id=(SELECT id FROM contacts WHERE project_id=p.id ORDER BY is_primary DESC, id LIMIT 1) "
-            "WHERE p.assigned_to=? ORDER BY COALESCE(p.followup_at, '9999'), p.updated DESC", (user["id"],))
+            "WHERE p.assigned_to=? AND p.status NOT IN ('verloren','verworfen') "
+            "ORDER BY COALESCE(p.followup_at, '9999'), p.updated DESC", (user["id"],))
         pending = localize_titles(user, rows)
         lang = user.get("language") or "de"
         cache = translate.lookup(db, [r["contact_role"] for r in rows if translate._worth(r["contact_role"])], lang)
@@ -1004,7 +1024,7 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
                                    list(settings.sweep_modes)),
                 "portals": portals.status(db),
                 "modes": {k: v["label"] for k, v in MODES.items()},
-                "sweep_modes": list(settings.sweep_modes), "search_day": settings.search_day,
+                "sweep_modes": list(settings.sweep_modes), "search_day": settings.search_day, "search_hour": settings.search_hour,
                 "digest": {"hour": settings.digest_hour, "min_relevance": settings.digest_min_relevance,
                            "last_sent": digest.last_sent(db)},
                 "directory": localized_directory(user)}
@@ -1061,7 +1081,24 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
             raise HTTPException(400, str(e)) from None
         if result["added"]:
             sort_alerts_later()
+            try:  # new alerts are fetched right away, not only in the evening
+                state.background("alerts", alerts.run, db, state.ai)
+            except HTTPException:
+                pass
         return result
+
+    @app.post("/api/feeds/{feed_id}/test")
+    def test_feed(feed_id: int, _=Depends(alerts_editor)):
+        """Fetch one alert now and say how many reports it delivers (judging follows in the evening run)."""
+        feed = db.one("SELECT * FROM alert_feeds WHERE id=?", (feed_id,))
+        if not feed:
+            raise HTTPException(404, "Alarm nicht gefunden.")
+        import httpx
+        with httpx.Client(headers={"User-Agent": "Hallenradar/3 feed reader"}) as client:
+            added = alerts.poll_feed(db, feed, client)
+        row = db.one("SELECT last_error, (SELECT COUNT(*) FROM alert_items i WHERE i.feed_id=f.id) AS items "
+                     "FROM alert_feeds f WHERE f.id=?", (feed_id,))
+        return {"new": added, "items": row["items"], "error": row["last_error"]}
 
     class FeedActive(BaseModel):
         active: bool

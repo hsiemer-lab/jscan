@@ -231,3 +231,13 @@ tr.paused td { opacity: .6; }
 ul.rules { padding-left: 18px; }
 ul.rules li { margin: 4px 0; }
 button.small { min-height: 28px; padding: 2px 8px; font-size: .8rem; }
+
+/* back to top */
+.to-top { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 48px; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--ink); background: var(--ink); color: #fff;
+  font-weight: 700; box-shadow: 0 6px 18px #00000026; cursor: pointer; }
+.to-top[hidden] { display: none; }
+.to-top:hover { background: var(--green-hover); border-color: var(--green-hover); }
+.to-top span[aria-hidden] { font-size: 1.1rem; line-height: 1; }
+@media (max-width: 600px) { .to-top { right: 14px; bottom: 14px; padding: 10px 14px; } .to-top-label { display: none; } }
+@media print { .to-top { display: none; } }

@@ -48,7 +48,11 @@ class Settings:
     search_day: int = field(default_factory=lambda: min(28, max(0, _int("HALLENRADAR_SEARCH_DAY", 0))))  # 0 = off
     # Extra slots on other nights (0 = only the monthly search).
     search_slots_per_night: int = field(default_factory=lambda: _int("HALLENRADAR_SLOTS_PER_NIGHT", 0))
-    search_hour: int = field(default_factory=lambda: _int("HALLENRADAR_SEARCH_HOUR", 2))
+    # Evening run (alerts, portals, contact suggestions) so new projects are there in the morning
+    search_hour: int = field(default_factory=lambda: _int("HALLENRADAR_SEARCH_HOUR", 20))
+    timezone: str = field(default_factory=lambda: os.environ.get("HALLENRADAR_TIMEZONE", "Europe/Berlin"))
+    # Morning mail whenever there are new projects (1), or only Mondays (0)
+    digest_daily: bool = field(default_factory=lambda: os.environ.get("HALLENRADAR_DIGEST_DAILY", "1") == "1")
     # Monday mail with the new projects to everyone with radar access (hour, 0-23; -1 = off).
     digest_hour: int = field(default_factory=lambda: _int("HALLENRADAR_DIGEST_HOUR", 7))
     digest_min_relevance: int = field(default_factory=lambda: _int("HALLENRADAR_DIGEST_MIN_RELEVANCE", 40))

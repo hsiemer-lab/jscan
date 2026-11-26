@@ -67,6 +67,8 @@ class ContactSearch(BaseModel):
         description="Ansprechpartner, wichtigste zuerst; mindestens die zuständige Stelle mit belegten Kontaktdaten")
     primary_index: int = Field(description="Index des besten Erstkontakts in contacts (0-basiert), -1 wenn keiner")
     note: str = Field(description="Kurz: warum dieser Erstkontakt, und was fehlt noch")
+    architect_office: str = Field(default="", description="Name des beauftragten Architektur-/Planungsbüros, falls belegt, sonst leer")
+    office_website: str = Field(default="", description="Website dieses Büros, falls gefunden, sonst leer")
 
 
 class FirstMail(BaseModel):

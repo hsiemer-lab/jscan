@@ -117,3 +117,26 @@ def test_owner_revokes_rights_and_deletes_colleagues(app, owner):
     assert owner.request("DELETE", f"/api/users/{user_id}", json={"name": "Kollege"}).status_code == 200
     assert app.state.hr.db.one("SELECT assigned_to FROM projects WHERE id=?", (pid,))["assigned_to"] is None
     assert all(u["email"] != "k@example.test" for u in owner.get("/api/users").json())
+
+
+def test_contact_search_digs_into_the_architects_office(app, owner, fake):
+    db = app.state.hr.db
+    pid = project(app)
+    # first pass: the office is named in the sources, but no address was found yet
+    fake.messages.created = [([search_result("https://ulm.de/rat"), text("Planung durch Büro Plan Architekten")], "end_turn"),
+                             ([search_result("https://plan-architekten.de/impressum", "https://plan-architekten.de/team"),
+                               text("Impressum: Anna Plan, info@plan-architekten.de")], "end_turn")]
+    fake.messages.parsed = [
+        {"contacts": [{"name": "", "role": "Architekturbüro", "organisation": "Plan Architekten", "email": "", "phone": "",
+                       "source_url": "https://ulm.de/rat", "why": "plant die Halle"}],
+         "primary_index": 0, "note": "Adresse fehlt", "architect_office": "Plan Architekten", "office_website": "https://plan-architekten.de"},
+        {"contacts": [{"name": "Anna Plan", "role": "Inhaberin", "organisation": "Plan Architekten", "email": "info@plan-architekten.de",
+                       "phone": "0731 1", "source_url": "https://plan-architekten.de/impressum", "why": "Inhaberin des Planungsbüros"}],
+         "primary_index": 0, "note": "", "architect_office": "Plan Architekten", "office_website": "https://plan-architekten.de"}]
+    pipeline.find_contacts(db, app.state.hr.ai, pid)
+    research_calls = [c for c in fake.messages.calls if c[0] == "create"]
+    assert len(research_calls) == 2 and "Planungsbüro: Plan Architekten" in research_calls[1][1]["messages"][0]["content"]
+    assert "Impressum" in research_calls[0][1]["system"]
+    contacts = owner.get(f"/api/projects/{pid}").json()["contacts"]
+    assert contacts[0]["email"] == "info@plan-architekten.de" and contacts[0]["source_url"] == "https://plan-architekten.de/impressum"
+    assert db.one("SELECT architect FROM projects WHERE id=?", (pid,))["architect"] == "Plan Architekten"

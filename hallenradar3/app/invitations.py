@@ -16,13 +16,13 @@ TEXTS = {
     "team_body": {
         "de": ["{inviter} lädt dich zu JSCAN ein – der Projektsuche von Junckers für Sport, Wohnungsbau und Gewerbe.",
                "Du findest dort neue Projekte in deiner Region, zu jedem Projekt den passenden Ansprechpartner, "
-               "fertige Erstkontakt-Mails und dein eigenes CRM. Montags bekommst du die neuen Projekte der Woche."],
+               "fertige Erstkontakt-Mails und dein eigenes CRM. Morgens bekommst du eine E-Mail, sobald es in deiner Region neue Projekte gibt."],
         "en": ["{inviter} invites you to JSCAN – Junckers' project search for sports, residential and commercial buildings.",
                "There you find new projects in your region, the right contact for each project, ready-made first-contact "
-               "e-mails and your own CRM. Every Monday you receive the new projects of the week."],
+               "e-mails and your own CRM. Every morning you receive an e-mail as soon as there are new projects in your region."],
         "da": ["{inviter} inviterer dig til JSCAN – Junckers' projektsøgning for sport, boligbyggeri og erhverv.",
                "Her finder du nye projekter i din region, den rette kontaktperson til hvert projekt, færdige mails til "
-               "første kontakt og dit eget CRM. Hver mandag får du ugens nye projekter."]},
+               "første kontakt og dit eget CRM. Hver morgen får du en mail, så snart der er nye projekter i din region."]},
     "court_subject": {"de": "Willkommen im Junckers Owners Club", "en": "Welcome to the Junckers Owners Club",
                       "da": "Velkommen i Junckers Owners Club"},
     "court_headline": {"de": "Willkommen bei COURT-MEMBER, {name}", "en": "Welcome to COURT-MEMBER, {name}",

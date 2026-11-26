@@ -322,41 +322,72 @@ async function viewRadar() {
   const q = h("input", { type: "search", placeholder: "Suche: Titel, Ort, Bauherr …", value: saved.q || "" });
   const group = h("select", {}, h("option", { value: "" }, "Alle Regionen"),
     ...Object.keys(meta.groups).map((g) => h("option", { value: g }, g)));
-  const land = h("select", {}, h("option", { value: "" }, "Alle Länder"),
-    ...Object.keys(meta.countries).map((c) => h("option", { value: c }, country(c))));
+  const land = h("select");
+  // The country list follows the chosen region (DACH → Germany, Austria, Switzerland).
+  const fillCountries = () => {
+    const codes = group.value && meta.groups[group.value] ? meta.groups[group.value].filter((c) => meta.countries[c]) : Object.keys(meta.countries);
+    const keep = codes.includes(land.value) ? land.value : "";
+    land.replaceChildren(h("option", { value: "" }, group.value ? `Alle Länder in ${group.value}` : "Alle Länder"),
+      ...codes.map((c) => h("option", { value: c }, country(c))));
+    land.value = keep;
+  };
   const status = h("select", {}, h("option", { value: "" }, "Alle offenen"),
     ...meta.statuses.map((s) => h("option", { value: s }, STATUS_LABEL[s] || s)));
   const segment = h("select", {}, h("option", { value: "" }, "Alle Bereiche"),
     ...Object.entries(meta.segments).map(([k, l]) => h("option", { value: k }, l)));
-  const rel = h("select", {}, h("option", { value: "0" }, "Jede Relevanz"), h("option", { value: "50" }, "Relevanz ab 50"), h("option", { value: "70" }, "Relevanz ab 70"));
+  const REL_DEFAULT = "40";  // weak finds (below 40) stay hidden until someone asks for them
+  const rel = h("select", {}, h("option", { value: "0" }, "Jede Relevanz"), h("option", { value: "40" }, "Relevanz ab 40"),
+    h("option", { value: "50" }, "Relevanz ab 50"), h("option", { value: "70" }, "Relevanz ab 70"));
   segment.value = saved.segment || "";
-  group.value = saved.group || ""; land.value = saved.country || ""; status.value = saved.status || ""; rel.value = saved.rel || "0";
+  group.value = saved.group || ""; fillCountries(); land.value = saved.country || ""; status.value = saved.status || ""; rel.value = saved.rel ?? REL_DEFAULT;
   const list = h("div", { class: "list" });
   const count = h("p", { class: "meta" });
+
+  const more = h("button", { hidden: true }, "Weitere laden");
+  const itemOf = (p) => h("a", { class: "item", href: `#projekt/${p.id}` },
+    h("strong", {}, p.title),
+    h("span", { class: "row" }, segmentPill(p.segment), statusPill(p.status)),
+    h("span", { class: "meta" }, [country(p.country), p.region, p.city].filter(Boolean).join(" · "),
+      " · ", KIND_LABEL[p.kind] || p.kind || "", p.stage ? ` · Stand: ${p.stage}` : ""),
+    h("span", { class: "meta" }, relevancePill(p.relevance), ` ${p.sources} Quellen · gesehen ${fmtDate(p.last_seen)}`),
+    h("span", { class: "meta" }, p.contacts ? `✓ Ansprechpartner (${p.contacts})` : "Ansprechpartner wird beim Öffnen gesucht",
+      p.assigned_to === me.id ? h("span", { class: "pill ok" }, "In deinem CRM") : p.assignee ? ` · In Arbeit bei ${p.assignee}` : ""));
+  let shown = 0;
+  let total = 0;
+  let params = null;
 
   async function load() {
     const f = { q: q.value, segment: segment.value, group: group.value, country: land.value, status: status.value, rel: rel.value };
     sessionStorage.setItem("radarFilter", JSON.stringify(f));
-    const params = new URLSearchParams({ q: f.q, segment: f.segment, group: f.group, country: f.country, status: f.status, min_relevance: f.rel });
+    params = new URLSearchParams({ q: f.q, segment: f.segment, group: f.group, country: f.country, status: f.status, min_relevance: f.rel });
     if (showOriginal) params.set("original", "1");
-    const rows = await api("/api/projects?" + params);
+    // counts come from the server for the whole selection; the list loads in pages of 500
+    const [rows, stats] = await Promise.all([api("/api/projects?" + params), api("/api/projects/stats?" + params)]);
     whenTranslated(rows.some((p) => p.translating), load);
-    count.textContent = `${rows.length} Projekte`;
-    const filtered = !!(f.q.trim() || f.segment || f.group || f.country || f.status || f.rel !== "0");
-    drawTiles(rows, filtered);
-    extras.then(() => drawTiles(rows, filtered));
-    list.replaceChildren(...(rows.length ? rows.map((p) => h("a", { class: "item", href: `#projekt/${p.id}` },
-      h("strong", {}, p.title),
-      h("span", { class: "row" }, segmentPill(p.segment), statusPill(p.status)),
-      h("span", { class: "meta" }, [country(p.country), p.region, p.city].filter(Boolean).join(" · "),
-        " · ", KIND_LABEL[p.kind] || p.kind || "", p.stage ? ` · Stand: ${p.stage}` : ""),
-      h("span", { class: "meta" }, relevancePill(p.relevance), ` ${p.sources} Quellen · gesehen ${fmtDate(p.last_seen)}`),
-      h("span", { class: "meta" }, p.contacts ? `✓ Ansprechpartner (${p.contacts})` : "Ansprechpartner wird beim Öffnen gesucht",
-        p.assigned_to === me.id ? h("span", { class: "pill ok" }, "In deinem CRM") : p.assignee ? ` · In Arbeit bei ${p.assignee}` : ""),
-    )) : [h("p", { class: "empty" }, "Keine Projekte für diese Auswahl. Unter „Quellen“ kann eine Suche gestartet werden.")]));
+    total = stats.total; shown = rows.length;
+    const filtered = !!(f.q.trim() || f.segment || f.group || f.country || f.status || f.rel !== REL_DEFAULT);
+    drawTiles(stats, filtered);
+    extras.then(() => drawTiles(stats, filtered));
+    list.replaceChildren(...(rows.length ? rows.map(itemOf)
+      : [h("p", { class: "empty" }, "Keine Projekte für diese Auswahl. Unter „Quellen“ kann eine Suche gestartet werden.")]));
+    showCount();
   }
+  function showCount() {
+    const n = (x) => x.toLocaleString(LOCALE[LANG]);
+    count.textContent = shown < total ? `${n(shown)} von ${n(total)} Projekten angezeigt` : `${n(total)} Projekte`;
+    more.hidden = shown >= total;
+  }
+  more.addEventListener("click", () => act(more, async () => {
+    const next = new URLSearchParams(params); next.set("offset", String(shown));
+    const rows = await api("/api/projects?" + next);
+    list.append(...rows.map(itemOf));
+    shown += rows.length;
+    if (!rows.length) total = shown;
+    showCount();
+  }));
   let timer;
   q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(load, 300); });
+  group.addEventListener("change", fillCountries);
   for (const s of [segment, group, land, status, rel]) s.addEventListener("change", load);
 
   const addForm = h("form", { class: "card stack", hidden: true },
@@ -377,11 +408,10 @@ async function viewRadar() {
   // Tiles at the top follow the current selection; the extra (non-project) tiles are loaded once.
   const metrics = h("div", { class: "metrics" });
   let extraTiles = [];
-  const drawTiles = (rows, filtered) => {
-    const tiles = [["#radar", filtered ? "In der Auswahl" : "Radarprojekte", rows.length],
-      ["#radar", "Neu in 7 Tagen", rows.filter((p) => p.first_seen > Date.now() / 1000 - 7 * 864e2).length],
-      ["#crm", "In meinem CRM", rows.filter((p) => p.assigned_to === me.id).length], ...extraTiles];
-    metrics.replaceChildren(...tiles.map(([href, label, n]) => h("a", { href }, h("span", {}, label), h("strong", {}, n))));
+  const drawTiles = (stats, filtered) => {
+    const tiles = [["#radar", filtered ? "In der Auswahl" : "Radarprojekte", stats.total],
+      ["#radar", "Neu in 7 Tagen", stats.new7], ["#crm", "In meinem CRM", stats.mine], ...extraTiles];
+    metrics.replaceChildren(...tiles.map(([href, label, n]) => h("a", { href }, h("span", {}, label), h("strong", {}, Number(n).toLocaleString(LOCALE[LANG])))));
   };
   const extras = (async () => {
     if (me.role === "inhaber" && me.pending) extraTiles.push(["#team", "Registrierungen zur Freigabe", me.pending]);
@@ -393,7 +423,7 @@ async function viewRadar() {
     }
   })().catch(() => {});
   render(h("h1", {}, "JSCAN"), metrics, h("div", { class: "filters" }, q, segment, group, land, status, rel),
-    h("div", { class: "row" }, count, addBtn, originalToggle(viewRadar)), addForm, list);
+    h("div", { class: "row" }, count, addBtn, originalToggle(viewRadar)), addForm, list, h("div", { class: "row" }, more));
   await load();
 }
 
@@ -552,7 +582,7 @@ function contactsBlock(p) {
   }, "JSCAN sucht den passenden Ansprechpartner."));
 
   let status = null;
-  if (searching) status = h("p", { class: "notice" }, "JSCAN sucht gerade den passenden Ansprechpartner … Das dauert ein bis zwei Minuten.");
+  if (searching) status = h("p", { class: "notice" }, "JSCAN sucht gerade gründlich nach dem passenden Ansprechpartner – auch auf der Website des Architekturbüros (Team, Kontakt, Impressum). Das dauert zwei bis vier Minuten.");
   else if (!p.contacts.length) status = h("p", { class: "empty" }, !me.ai ? "Die Kontaktsuche startet, sobald der Claude-Schlüssel hinterlegt ist."
     : p.contacts_checked ? "Kein öffentlich belegter Ansprechpartner gefunden. Trag einen bekannten Kontakt ein oder starte die Suche erneut."
       : "Noch kein Ansprechpartner gesucht.");
@@ -702,7 +732,7 @@ function draftCard(d, reload, withProject = false, contacts = []) {
 
 // ---------- my CRM ----------
 const CRM_GROUPS = [["Zu kontaktieren", ["neu", "geprüft", "strategie"]], ["Kontaktiert", ["kontaktiert"]], ["Termin", ["termin"]],
-  ["Nachfassen", ["nachfassen"]], ["Abgeschlossen", ["gewonnen", "verloren", "verworfen"]]];
+  ["Nachfassen", ["nachfassen"]], ["Gewonnen", ["gewonnen"]]];
 
 async function viewCrm() {
   const data = await api("/api/crm");
@@ -728,6 +758,7 @@ async function viewCrm() {
   const groups = CRM_GROUPS.map(([label, statuses]) => [label, data.projects.filter((r) => statuses.includes(r.status))]).filter(([, rows]) => rows.length);
   render(h("h1", {}, "Mein CRM"),
     h("p", { class: "meta" }, "Hier liegen alle Projekte, an denen du arbeitest – mit dem empfohlenen Ansprechpartner. Neue Projekte nimmst du im Radar mit „+ In mein CRM“ auf, oder sie landen hier, sobald du eine Erstkontakt-Mail schreibst."),
+    h("p", { class: "meta" }, "Verlorene und verworfene Projekte blendet JSCAN aus. Du findest sie im Radar über den Status-Filter („Verloren“, „Verworfen“)."),
     data.projects.length ? null : h("div", { class: "card" }, h("p", { class: "empty" }, "Noch keine Projekte in deinem CRM."), h("a", { class: "button primary", href: "#radar" }, "Zum Radar")),
     ...groups.flatMap(([label, rows]) => [h("h2", {}, `${label} (${rows.length})`), ...rows.map(card)]));
   whenTranslated(data.translating, viewCrm);
@@ -773,10 +804,9 @@ async function viewSources() {
     h("ul", {},
       runs.search_day ? h("li", {}, `Einmal im Monat (am ${runs.search_day}., nachts): Websuche über alle Regionen – ${runs.sweep_modes.map((m) => tr(modeLabel(m))).join(", ")}`)
         : h("li", {}, "Websuche: nur auf Knopfdruck – unten „Komplette Suche starten“"),
-      h("li", {}, "Jede Nacht: Vergabeportale (TED, simap.ch, PNCP, SECOP II), Ansprechpartner für einige neue Projekte und fälliges Nachfassen des Assistenten"),
-      h("li", {}, "Alle zwei Stunden: Alerts (Suchbegriffe und Google-Alerts-Feeds)"),
-      h("li", {}, "Freitag nachts: JSCAN lernt aus den Entscheidungen des Teams (siehe „Lernen“)"),
-      runs.digest.hour >= 0 ? h("li", {}, `Montag ${runs.digest.hour}:00 Uhr: E-Mail mit den neuen Projekten (Relevanz ab ${runs.digest.min_relevance}) an alle mit Radar-Zugang – jeweils nur ihre Regionen`) : null),
+      h("li", {}, `Jeden Abend um ${runs.search_hour}:00 Uhr: Alerts, Vergabeportale (TED, simap.ch, PNCP, SECOP II), Ansprechpartner für einige neue Projekte und fälliges Nachfassen des Assistenten`),
+      h("li", {}, "Freitagabend: JSCAN lernt aus den Entscheidungen des Teams (siehe „Lernen“)"),
+      runs.digest.hour >= 0 ? h("li", {}, `Jeden Morgen um ${runs.digest.hour}:00 Uhr, wenn es neue Projekte gibt: E-Mail (Relevanz ab ${runs.digest.min_relevance}) an alle mit Radar-Zugang – jeweils nur ihre Regionen`) : null),
     h("p", { class: "meta" }, `Websuche seit dem ${new Date(since * 1000).toLocaleDateString(LOCALE[LANG])}: ${done} von ${runs.coverage.length} Suchaufträgen erledigt.`)));
 
   // portals
@@ -834,20 +864,20 @@ async function viewSources() {
       h("div", {}, h("p", { class: "meta" }, "Blickwinkel"), modes),
       h("div", { class: "row" }, h("label", {}, "Länder (Mehrfachauswahl)", countries), h("label", {}, "Anzahl Suchaufträge", slots), go)));
 
-    const digestBtn = h("button", {}, "Wochenmail jetzt senden");
+    const digestBtn = h("button", {}, "Projektmail jetzt senden");
     digestBtn.addEventListener("click", () => {
-      if (confirm("Die Wochenmail mit allen neuen Projekten seit der letzten Mail jetzt an alle verschicken?"))
-        act(digestBtn, async () => { const r = await api("/api/digest/send", { method: "POST" }); toast(`Wochenmail an ${r.queued} Personen.`); });
+      if (confirm("Die Projektmail mit allen neuen Projekten seit der letzten Mail jetzt an alle verschicken?"))
+        act(digestBtn, async () => { const r = await api("/api/digest/send", { method: "POST" }); toast(`Projektmail an ${r.queued} Personen.`); });
     });
     const previewBtn = h("button", { class: "primary" }, "Vorschau an mich senden");
     previewBtn.addEventListener("click", () => act(previewBtn, async () => {
       const r = await api("/api/digest/preview", { method: "POST" }); toast(`${tr("Vorschau geht an")} ${r.to}.`);
     }));
-    parts.push(h("div", { class: "card" }, h("h2", {}, "Wochenmail"),
-      !me.mail ? h("p", { class: "notice" }, "Der Server-Mailversand ist nicht eingerichtet: Die Wochenmail wird erst verschickt, wenn SMTP in der .env eingetragen ist.") : null,
-      h("p", { class: "meta" }, "Jeden Montag bekommt jede Person die neuen Projekte ihrer Regionen – nach Bereich gruppiert, mit Ansprechpartner – und ihre fälligen Nachfass-Termine. Welche Bereiche drin sind und ob sie die Mail bekommt, stellt jede Person unter „Mein Konto“ ein."),
+    parts.push(h("div", { class: "card" }, h("h2", {}, "Projektmail"),
+      !me.mail ? h("p", { class: "notice" }, "Der Server-Mailversand ist nicht eingerichtet: Die Projektmail wird erst verschickt, wenn SMTP in der .env eingetragen ist.") : null,
+      h("p", { class: "meta" }, "Jeden Morgen, wenn es neue Projekte gibt, bekommt jede Person die neuen Projekte ihrer Regionen – nach Bereich gruppiert, mit Ansprechpartner. Montags kommen ihre fälligen Nachfass-Termine dazu. Welche Bereiche drin sind und ob sie die Mail bekommt, stellt jede Person unter „Mein Konto“ ein."),
       h("dl", {},
-        h("dt", {}, "Versand"), h("dd", {}, runs.digest.hour >= 0 ? `Montags ${runs.digest.hour}:00 Uhr` : "ausgeschaltet"),
+        h("dt", {}, "Versand"), h("dd", {}, runs.digest.hour >= 0 ? `Jeden Morgen um ${runs.digest.hour}:00 Uhr, wenn es neue Projekte gibt` : "ausgeschaltet"),
         h("dt", {}, "Absender"), h("dd", {}, me.mainMail || "nicht eingerichtet"),
         h("dt", {}, "Zuletzt verschickt"), h("dd", {}, runs.digest.last_sent ? fmtDateTime(runs.digest.last_sent) : "noch nie")),
       h("div", { class: "row" }, previewBtn, digestBtn)));
@@ -1013,7 +1043,7 @@ async function viewAlerts() {
   const [feeds, runs] = await Promise.all([api("/api/feeds"), api("/api/runs")]);
   const canEdit = !!me.alerts_admin;
   const parts = [h("h1", {}, "Alerts"),
-    h("p", { class: "meta" }, "Alarme suchen alle zwei Stunden nach neuen Meldungen – als Suchbegriff bei Google News oder als Feed aus Google Alerts. Claude sortiert jeden Alarm nach Bereich und Thema und prüft jede Meldung gegen die Junckers-Abgrenzung; nur passende werden zu Projekten.")];
+    h("p", { class: "meta" }, "Alarme suchen jeden Abend nach neuen Meldungen – als Suchbegriff bei Google News oder als Feed aus Google Alerts. Claude sortiert jeden Alarm nach Bereich und Thema und prüft jede Meldung gegen die Junckers-Abgrenzung; nur passende werden zu Projekten. Neue Alarme werden sofort einmal abgefragt; mit „Testen“ siehst du, wie viele Meldungen ein Alarm gerade liefert.")];
   const active = feeds.filter((f) => f.active);
   const totals = feeds.reduce((a, f) => ({ items: a.items + f.items, taken: a.taken + f.taken }), { items: 0, taken: 0 });
   parts.push(h("div", { class: "metrics" },
@@ -1034,6 +1064,7 @@ async function viewAlerts() {
           placeholder: "z. B.\nAusschreibung Sporthalle\nNeubau Dreifeldhalle\nWohnquartier Parkett Baubeginn\nHotel Neubau Parkett\nhttps://www.google.de/alerts/feeds/…" })),
       h("label", {}, "Land für Suchbegriffe", market),
       h("p", { class: "meta" }, "Platzhalter wie [Stadt] oder [Bundesland] lässt JSCAN weg – ein Alarm sucht ohnehin im ganzen Land. Bestehende Google Alerts übernimmst du, indem du dort bei „Zustellung an“ den Punkt „RSS-Feed“ wählst und die Feed-Adresse hier einfügst."),
+      h("p", { class: "meta" }, "Tipp: Ein Suchbegriff findet nur Meldungen, die alle Wörter enthalten, und nur auf Nachrichtenseiten. Kurze Begriffe finden mehr. Mit OR verbindest du Varianten, z. B. „Neubau Sporthalle OR Turnhalle OR Dreifeldhalle“. Seiten von Gemeinden und Ämtern erreichen die RSS-Feeds aus Google Alerts besser."),
       h("div", { class: "row" }, h("button", { class: "primary" }, "Alarme anlegen"), fetchBtn, sortBtn));
     const result = h("div");
     form.addEventListener("submit", async (e) => {
@@ -1062,6 +1093,11 @@ async function viewAlerts() {
     h("td", {}, f.items ? h("span", { class: "pill" + (rate(f) >= 20 ? " ok" : rate(f) === 0 && f.items >= 20 ? " hot" : "") }, `${rate(f)} %`) : "–"),
     h("td", {}, fmtDateTime(f.last_polled)),
     h("td", {}, canEdit ? h("div", { class: "row" },
+      h("button", { onclick: (e) => act(e.currentTarget, async () => {
+        const r = await api(`/api/feeds/${f.id}/test`, { method: "POST" });
+        toast(r.error ? r.error : `${tr("Liefert gerade")} ${r.items} ${tr("Meldungen")}, ${r.new} ${tr("davon neu")}.`);
+        viewAlerts();
+      }) }, "Testen"),
       h("button", { onclick: (e) => act(e.currentTarget, async () => { await api(`/api/feeds/${f.id}`, { method: "PATCH", body: { active: !f.active } }); viewAlerts(); },
         f.active ? "Alarm pausiert." : "Alarm läuft wieder.") }, f.active ? "Pausieren" : "Fortsetzen"),
       h("button", { class: "danger", onclick: (e) => { if (confirm("Alarm entfernen?")) act(e.currentTarget, async () => { await api(`/api/feeds/${f.id}`, { method: "DELETE" }); viewAlerts(); }); } }, "Entfernen")) : ""));
@@ -1236,16 +1272,16 @@ function weeklyMailSettings() {
     b.addEventListener("change", () => {
       const picked = segs.filter((x) => x.firstChild.checked).map((x) => x.firstChild.value);
       act(b, async () => { await api("/api/me/weekly-mail", { method: "PUT", body: { segments: picked } }); me.mail_segments = picked.join(","); },
-        "Bereiche der Wochenmail gespeichert.").then((r) => { if (r === undefined && !picked.length) b.checked = true; });
+        "Bereiche der Projektmail gespeichert.").then((r) => { if (r === undefined && !picked.length) b.checked = true; });
     });
     return h("label", { class: "check" }, b, l);
   });
   box.addEventListener("change", () => act(box, async () => {
     await api("/api/me/weekly-mail", { method: "PUT", body: { weekly_mail: box.checked } });
     me.weekly_mail = box.checked; segs.forEach((x) => { x.firstChild.disabled = !box.checked; });
-  }, box.checked ? "Du bekommst die Wochenmail." : "Wochenmail abbestellt."));
+  }, box.checked ? "Du bekommst die Projektmail." : "Projektmail abbestellt."));
   return h("div", { class: "stack" },
-    h("label", { class: "check" }, box, "Montags eine E-Mail mit den neuen Projekten meiner Regionen"),
+    h("label", { class: "check" }, box, "Morgens eine E-Mail, wenn es in meinen Regionen neue Projekte gibt"),
     h("div", {}, h("p", { class: "meta" }, "Diese Bereiche sollen drin sein:"), h("div", { class: "row checks" }, ...segs)),
     h("p", { class: "meta" }, "Dazu kommen deine fälligen Nachfass-Termine und offenen Mail-Entwürfe aus „Mein CRM“."));
 }
@@ -1292,9 +1328,9 @@ async function viewSettings() {
       h("p", { class: "meta" }, "Damit unterschreibt JSCAN die Erstkontakt-Mails, die es für dich schreibt."), profileForm));
   }
   if (me.role !== "kunde") parts.push(h("div", { class: "card" }, h("h2", {}, "E-Mails"),
-    h("p", { class: "meta" }, "Mails an Projektkontakte (Erstkontakt, Nachfassen) öffnen sich in Outlook bzw. dem Mailprogramm, das in deinem Browser als Standard eingerichtet ist. Dort wählst du den Absender und sendest. Einladungen, Passwort-Links und die Wochenmail verschickt JSCAN selbst."),
+    h("p", { class: "meta" }, "Mails an Projektkontakte (Erstkontakt, Nachfassen) öffnen sich in Outlook bzw. dem Mailprogramm, das in deinem Browser als Standard eingerichtet ist. Dort wählst du den Absender und sendest. Einladungen, Passwort-Links und die Projektmail verschickt JSCAN selbst."),
     isOwner ? h("dl", {},
-      h("dt", {}, "Systemmails (Freigaben, Passwort-Links, Wochenmail)"), h("dd", {}, me.mainMail || "nicht eingerichtet"),
+      h("dt", {}, "Systemmails (Freigaben, Passwort-Links, Projektmail)"), h("dd", {}, me.mainMail || "nicht eingerichtet"),
       h("dt", {}, "Systemmails im COURT-MEMBER-Bereich"), h("dd", {}, me.courtMail || "nicht eingerichtet – COURT_SMTP_… in der .env eintragen"))
       : null));
   if (!isOwner) return render(...parts);
@@ -1320,7 +1356,19 @@ async function viewSettings() {
 
 // ---------- court (next phase) ----------
 
+// "Back to top": appears bottom right as soon as the page is scrolled down a bit.
+function backToTop() {
+  const button = h("button", { type: "button", id: "to-top", class: "to-top", "aria-label": "Nach oben", title: "Nach oben", hidden: true },
+    h("span", { "aria-hidden": "true" }, "↑"), h("span", { class: "to-top-label" }, "Nach oben"));
+  button.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  const update = () => { button.hidden = window.scrollY < 400; };
+  window.addEventListener("scroll", update, { passive: true });
+  document.body.append(button);
+  update();
+}
+
 document.addEventListener("DOMContentLoaded", () => {  // after linkedin.js has loaded
+  backToTop();
   document.getElementById("lang-slot").replaceChildren(languagePicker());
   route();
 });

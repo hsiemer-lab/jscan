@@ -143,12 +143,12 @@ def test_monthly_search_covers_every_slot_once(app, monkeypatch):
     monkeypatch.setattr(portals, "run", lambda db, ai: {})
     monkeypatch.setattr("app.search.alerts.run", lambda db, ai: {})
     scheduler = Scheduler(state)
-    asyncio.run(scheduler.tick(datetime(2026, 11, 1, 3)))               # default: no automatic web search
+    asyncio.run(scheduler.tick(datetime(2026, 11, 1, 21)))              # default: no automatic web search
     assert ran == []
     from dataclasses import replace
     state.settings = replace(state.settings, search_day=1)              # HALLENRADAR_SEARCH_DAY=1
     scheduler = Scheduler(state)
-    asyncio.run(scheduler.tick(datetime(2026, 11, 1, 3)))               # a past 1st of the month
+    asyncio.run(scheduler.tick(datetime(2026, 11, 1, 21)))              # a past 1st of the month, evening
     total = len(list(engine.slots())) * 4
     assert len(ran) == total and len(set(ran)) == total
     asyncio.run(scheduler.tick(datetime(2026, 11, 2, 10)))              # next day: nothing left

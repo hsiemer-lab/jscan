@@ -81,3 +81,16 @@ def test_colleague_with_alerts_right_manages_alerts_and_claude_sorts_them(app, o
     assert alerts.classify(app.state.hr.db, app.state.hr.ai, "claude-haiku-5-5") == 0  # nothing left to sort
     owner.patch(f"/api/users/{uid}", json={"alerts_admin": False})
     assert helper.patch(f"/api/feeds/{ids['Wohnquartier Baubeginn']}", json={"active": False}).status_code == 403
+
+
+def test_single_alert_can_be_tested_right_away(app, owner, monkeypatch):
+    owner.post("/api/feeds/bulk", json={"lines": "Neubau Dreifeldhalle", "market": "DE"})
+    feed = owner.get("/api/feeds").json()[0]
+    real = httpx.Client
+
+    def fake_client(*a, **k):
+        return real(transport=httpx.MockTransport(lambda req: httpx.Response(200, text=NEWS)))
+    monkeypatch.setattr(httpx, "Client", fake_client)
+    r = owner.post(f"/api/feeds/{feed['id']}/test").json()
+    assert r == {"new": 1, "items": 1, "error": ""}
+    assert owner.post("/api/feeds/9999/test").status_code == 404

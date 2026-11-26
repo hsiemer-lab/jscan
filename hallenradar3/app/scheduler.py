@@ -1,16 +1,17 @@
-"""Background jobs.
+"""Background jobs (times in HALLENRADAR_TIMEZONE, default Europe/Berlin).
 
-- every 2 hours: Google Alerts
-- Friday night: learn rules from the team's decisions (see search/learning.py)
-- every night (search hour): procurement portals, contact suggestions, automatic checks and
-  follow-ups by the assistant, optionally a few extra search slots
+- every evening (search hour, default 20:00): alerts, procurement portals, contact suggestions,
+  due follow-ups by the assistant (and automatic checks if switched on); Fridays also learning
+  (see search/learning.py) – so new projects are in the system the next morning
 - web search over all regions: by hand only (default); with HALLENRADAR_SEARCH_DAY once a month from
   that day, progress stored so a restart continues where it stopped
-- Monday (digest hour): mail with the new projects to everyone with radar access
+- every morning (digest hour, default 7:00): mail with the new projects of each person's regions,
+  only when there are new ones; Mondays also with their own follow-ups
 """
 import asyncio
 from datetime import datetime, timedelta
 import logging
+from zoneinfo import ZoneInfo
 
 from . import digest, notify
 from .assistant import pipeline
@@ -18,7 +19,6 @@ from .ai import AIError
 from .search import alerts, engine, learning, portals
 
 log = logging.getLogger(__name__)
-ALERT_INTERVAL = 2 * 3600
 
 
 SWEEP_DAYS = 6  # the monthly search may take several nights (credit limits, restarts); it stops after this
@@ -38,7 +38,6 @@ class Scheduler:
     def __init__(self, state):
         self.state = state
         self._lock = asyncio.Lock()
-        self._last_alerts = 0.0
         self._last_night = ""
         self._last_digest = ""
 
@@ -68,25 +67,26 @@ class Scheduler:
             await asyncio.sleep(60)
 
     async def tick(self, at: datetime | None = None):
-        clock = (lambda: at) if at else datetime.now  # tests pass a fixed time
+        zone = ZoneInfo(self.state.settings.timezone)
+        clock = (lambda: at) if at else (lambda: datetime.now(zone).replace(tzinfo=None))  # tests pass a fixed time
         at = clock()
         db, ai, settings = self.state.db, self.state.ai, self.state.settings
         if self._lock.locked():
             return  # the long monthly search is still running
         async with self._lock:
-            if at.weekday() == 0 and settings.digest_hour >= 0 and at.hour >= settings.digest_hour \
+            monday = at.weekday() == 0
+            if (settings.digest_daily or monday) and settings.digest_hour >= 0 and at.hour >= settings.digest_hour \
                     and self._last_digest != at.date().isoformat() and not self._digest_done(at):
                 self._last_digest = at.date().isoformat()
-                if await asyncio.to_thread(digest.send, db, ai, settings):
+                # new projects every morning; a mail with only follow-ups (no new projects) only on Mondays
+                if await asyncio.to_thread(digest.send, db, ai, settings, None, None, monday):
                     await asyncio.to_thread(notify.deliver, db, settings)
             if not ai.configured():
                 return
-            if at.timestamp() - self._last_alerts >= ALERT_INTERVAL:
-                self._last_alerts = at.timestamp()
-                await asyncio.to_thread(alerts.run, db, ai)
             night = at.date().isoformat()
             if at.hour == settings.search_hour and self._last_night != night:
                 self._last_night = night
+                await asyncio.to_thread(alerts.run, db, ai)
                 await asyncio.to_thread(portals.run, db, ai)
                 if settings.search_slots_per_night and sweep_start(at, settings.search_hour, settings.search_day) is None:
                     for slot in engine.next_slots(db, settings.search_slots_per_night, modes=list(settings.sweep_modes)):

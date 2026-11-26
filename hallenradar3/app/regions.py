@@ -70,7 +70,6 @@ COUNTRIES = {
     "PA": ("Panama", ["es"], [""]),
     "CU": ("Kuba", ["es"], [""]),
     "DO": ("Dominikanische Republik", ["es"], [""]),
-    "PR": ("Puerto Rico", ["es", "en"], [""]),
     # South America
     "AR": ("Argentinien", ["es"], ["Buenos Aires (Stadt und Provinz)", "Centro (Córdoba, Santa Fe)", "Norte", "Cuyo y Patagonia"]),
     "BO": ("Bolivien", ["es"], [""]),
@@ -91,7 +90,7 @@ COUNTRIES = {
 REGIONS = {
     "dach": ("DACH", ["DE", "AT", "CH"]),
     "latam": ("Zentralamerika, Karibik & Südamerika",
-              ["MX", "GT", "BZ", "SV", "HN", "NI", "CR", "PA", "CU", "DO", "PR",
+              ["MX", "GT", "BZ", "SV", "HN", "NI", "CR", "PA", "CU", "DO",
                "AR", "BO", "BR", "CL", "CO", "EC", "GY", "PY", "PE", "SR", "UY", "VE", "GF"]),
 }
 GROUPS = {name: codes for name, codes in REGIONS.values()}
@@ -111,12 +110,12 @@ def countries_for(regions: list[str]) -> list[str]:
 COUNTRY_NAMES = {
     "en": {"DE": "Germany", "AT": "Austria", "CH": "Switzerland", "MX": "Mexico", "GT": "Guatemala", "BZ": "Belize",
            "SV": "El Salvador", "HN": "Honduras", "NI": "Nicaragua", "CR": "Costa Rica", "PA": "Panama", "CU": "Cuba",
-           "DO": "Dominican Republic", "PR": "Puerto Rico", "AR": "Argentina", "BO": "Bolivia", "BR": "Brazil", "CL": "Chile",
+           "DO": "Dominican Republic", "AR": "Argentina", "BO": "Bolivia", "BR": "Brazil", "CL": "Chile",
            "CO": "Colombia", "EC": "Ecuador", "GY": "Guyana", "PY": "Paraguay", "PE": "Peru", "SR": "Suriname", "UY": "Uruguay",
            "VE": "Venezuela", "GF": "French Guiana"},
     "da": {"DE": "Tyskland", "AT": "Østrig", "CH": "Schweiz", "MX": "Mexico", "GT": "Guatemala", "BZ": "Belize",
            "SV": "El Salvador", "HN": "Honduras", "NI": "Nicaragua", "CR": "Costa Rica", "PA": "Panama", "CU": "Cuba",
-           "DO": "Den Dominikanske Republik", "PR": "Puerto Rico", "AR": "Argentina", "BO": "Bolivia", "BR": "Brasilien",
+           "DO": "Den Dominikanske Republik", "AR": "Argentina", "BO": "Bolivia", "BR": "Brasilien",
            "CL": "Chile", "CO": "Colombia", "EC": "Ecuador", "GY": "Guyana", "PY": "Paraguay", "PE": "Peru", "SR": "Surinam",
            "UY": "Uruguay", "VE": "Venezuela", "GF": "Fransk Guyana"},
 }

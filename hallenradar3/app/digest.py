@@ -44,9 +44,9 @@ TEXTS = {
                    "da": "Kontaktperson søges, når projektet åbnes"},
     "open": {"de": "Projekt öffnen", "en": "Open project", "da": "Åbn projekt"},
     "more": {"de": "… und {n} weitere im Radar.", "en": "… and {n} more in the radar.", "da": "… og {n} flere i radaren."},
-    "outro": {"de": "Alle Projekte: {link}\n\nDiese Mail kommt jeden Montag. Bereiche wählen oder abbestellen unter JSCAN → Mein Konto.",
-              "en": "All projects: {link}\n\nThis mail comes every Monday. Choose segments or unsubscribe under JSCAN → My account.",
-              "da": "Alle projekter: {link}\n\nDenne mail kommer hver mandag. Vælg områder eller afmeld under JSCAN → Min konto."},
+    "outro": {"de": "Alle Projekte: {link}\n\nDiese Mail kommt jeden Morgen, wenn es neue Projekte gibt – montags mit deinen Nachfass-Terminen. Bereiche wählen oder abbestellen unter JSCAN → Mein Konto.",
+              "en": "All projects: {link}\n\nThis mail comes every morning when there are new projects – on Mondays with your follow-ups. Choose segments or unsubscribe under JSCAN → My account.",
+              "da": "Alle projekter: {link}\n\nDenne mail kommer hver morgen, når der er nye projekter – om mandagen med dine opfølgninger. Vælg områder eller afmeld under JSCAN → Min konto."},
     "relevance": {"de": "Relevanz", "en": "Relevance", "da": "Relevans"},
     "sport": {"de": "Sport", "en": "Sports", "da": "Sport"},
     "wohnungsbau": {"de": "Wohnungsbau", "en": "Residential", "da": "Boligbyggeri"},
@@ -81,7 +81,7 @@ def _projects(db: Database, since: int, newest: int, min_relevance: int) -> list
         "SELECT p.id, p.title, p.segment, p.country, p.city, p.relevance, p.stage, "
         "c.name AS contact_name, c.role AS contact_role, c.organisation AS contact_org "
         "FROM projects p LEFT JOIN contacts c ON c.id=(SELECT id FROM contacts WHERE project_id=p.id ORDER BY is_primary DESC, id LIMIT 1) "
-        "WHERE p.first_seen>? AND p.first_seen<=? AND p.relevance>=? AND p.status!='verworfen' "
+        "WHERE p.first_seen>? AND p.first_seen<=? AND p.relevance>=? AND p.status NOT IN ('verworfen','verloren') "
         "ORDER BY p.relevance DESC, p.first_seen DESC", (since, newest, min_relevance))
 
 
@@ -232,7 +232,8 @@ def render_html(lang, name, intro, outro, origin, groups, crm_lines, total, titl
         '</table></td></tr></table></body></html>')
 
 
-def send(db: Database, ai: AI | None, settings: Settings, since: int | None = None, preview_for: int | None = None) -> int:
+def send(db: Database, ai: AI | None, settings: Settings, since: int | None = None, preview_for: int | None = None,
+         crm_alone: bool = True) -> int:
     """Queue the Monday mails; returns how many were queued. A preview goes to one person and changes nothing."""
     since, newest = _window(db, since)
     projects = _projects(db, since, newest, settings.digest_min_relevance)
@@ -243,8 +244,8 @@ def send(db: Database, ai: AI | None, settings: Settings, since: int | None = No
         wanted = segments_of(person)
         rows = [p for p in projects if p["country"] in mine and (p["segment"] or "sport") in wanted]
         crm = _crm(db, person["id"])
-        if not rows and not crm and preview_for is None:
-            continue  # nothing new and nothing to do: no empty mail
+        if not rows and (not crm or not crm_alone) and preview_for is None:
+            continue  # nothing new (follow-ups alone only on Mondays): no mail
         lang = person["language"] if person["language"] in TEXTS["subject"] else "de"
         texts = [p["title"] for p in rows[:LIMIT]] + [p["title"] for p in crm] + [p["contact_role"] for p in rows[:LIMIT] if p["contact_role"]]
         if ai and ai.configured() and settings.translate and lang != "de":

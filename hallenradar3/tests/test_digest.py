@@ -95,3 +95,33 @@ def test_mails_name_countries_and_regions_in_the_readers_language(app, owner):
     digest.send(db, None, app.state.hr.settings)
     mail = db.one("SELECT body, html FROM outbox")
     assert "Ulm, Germany" in mail["body"] and "Deutschland" not in mail["html"] and "Relevance" in mail["body"]
+
+
+def test_evening_run_and_morning_mail_whenever_there_are_new_projects(app, owner, monkeypatch):
+    import asyncio
+    from datetime import datetime
+    from app.scheduler import Scheduler
+    from app.search import alerts, portals
+    calls = []
+    monkeypatch.setattr(alerts, "run", lambda db, ai: calls.append("alerts") or {})
+    monkeypatch.setattr(portals, "run", lambda db, ai: calls.append("portale") or {})
+    scheduler = Scheduler(app.state.hr)
+    asyncio.run(scheduler.tick(datetime(2026, 12, 2, 15)))   # afternoon: nothing
+    assert calls == []
+    asyncio.run(scheduler.tick(datetime(2026, 12, 2, 20, 5)))  # evening run
+    assert calls == ["alerts", "portale"]
+    asyncio.run(scheduler.tick(datetime(2026, 12, 2, 20, 15)))  # once per evening
+    assert calls == ["alerts", "portale"]
+
+    db = app.state.hr.db
+    setup(app)  # two new projects
+    asyncio.run(scheduler.tick(datetime(2026, 12, 3, 7, 5)))    # Thursday morning: mail because of new projects
+    assert [m["subject"] for m in db.all("SELECT subject FROM outbox")] == ["JSCAN: 2 neue Projekte in deiner Region"]
+    # only follow-ups, no new projects: no mail on a Friday, but on Monday
+    with db.tx() as conn:
+        conn.execute("DELETE FROM outbox")
+        conn.execute("UPDATE projects SET assigned_to=1, followup_at='2026-11-27'")
+    asyncio.run(scheduler.tick(datetime(2026, 12, 4, 7, 5)))
+    assert db.all("SELECT * FROM outbox") == []
+    asyncio.run(scheduler.tick(datetime(2026, 12, 7, 7, 5)))
+    assert db.one("SELECT subject FROM outbox")["subject"].startswith("JSCAN: deine Woche")
