@@ -43,6 +43,22 @@ def test_contact_search_suggests_the_right_person(app, owner, fake):
     assert pipeline.contact_candidates(app.state.hr.db, 10) == []
 
 
+def test_contact_search_ends_quietly_when_project_was_removed_meanwhile(app, owner, fake, monkeypatch):
+    pid = project(app)
+    ai = app.state.hr.ai
+    extract = ai.extract
+
+    def remove_then_extract(*args, **kwargs):  # "uninteressant" clicked while the search is still running
+        assert owner.post(f"/api/projects/{pid}/uninteressant").status_code == 200
+        return extract(*args, **kwargs)
+
+    monkeypatch.setattr(ai, "extract", remove_then_extract)
+    fake.messages.created = [([search_result("https://ulm.de/hochbau", "https://plan.de/team"), text("Recherche")], "end_turn")]
+    fake.messages.parsed = [contacts_result()]
+    assert pipeline.find_contacts(app.state.hr.db, ai, pid) == []  # no FOREIGN KEY error
+    assert app.state.hr.db.all("SELECT * FROM contacts WHERE project_id=?", (pid,)) == []
+
+
 def test_first_mail_puts_the_project_into_the_crm(app, owner, fake):
     pid = project(app)
     db = app.state.hr.db

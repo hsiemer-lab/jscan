@@ -213,6 +213,8 @@ def verify_and_plan(db: Database, ai: AI, project_id: int) -> dict:
     data["decision_makers"] = people
     ts = now()
     with db.tx() as conn:
+        if not _still_there(conn, project_id):
+            return data
         conn.execute("INSERT OR REPLACE INTO dossiers VALUES (?,?,?)",
                      (project_id, json.dumps(data, ensure_ascii=False), ts))
         if people:  # keep contacts found earlier when the dossier names nobody
@@ -245,6 +247,11 @@ def verify_and_plan(db: Database, ai: AI, project_id: int) -> dict:
             conn.execute("INSERT OR IGNORE INTO sources (project_id, url, via, seen) VALUES (?,?,?,?)",
                          (project_id, url, "assistent", ts))
     return data
+
+
+def _still_there(conn, project_id: int) -> bool:
+    """A research run takes minutes; the project may have been removed ("uninteressant") meanwhile."""
+    return conn.execute("SELECT 1 FROM projects WHERE id=?", (project_id,)).fetchone() is not None
 
 
 def find_contacts(db: Database, ai: AI, project_id: int, language: str = "de") -> list[dict]:
@@ -294,6 +301,8 @@ def find_contacts(db: Database, ai: AI, project_id: int, language: str = "de") -
     people.sort(key=lambda p: not p["primary"])
     ts = now()
     with db.tx() as conn:
+        if not _still_there(conn, project_id):
+            return []
         if people:
             conn.execute("DELETE FROM contacts WHERE project_id=? AND source_url!=''", (project_id,))
             if known:  # a contact entered by hand is no longer the first choice when research found one
