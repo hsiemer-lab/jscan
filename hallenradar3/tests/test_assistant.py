@@ -90,6 +90,26 @@ def test_handoff_followup_and_draft_lifecycle(app, owner, fake):
     assert owner.get("/api/assistant/inbox").json()["drafts"] == []
 
 
+def test_follow_up_ends_quietly_when_project_was_removed_meanwhile(app, owner, fake, monkeypatch):
+    project_id = make_project(app)
+    db = app.state.hr.db
+    ai = app.state.hr.ai
+    research = ai.research
+
+    def remove_then_research(*args, **kwargs):  # "uninteressant" clicked while the assistant researches
+        with db.tx() as conn:
+            conn.execute("DELETE FROM projects WHERE id=?", (project_id,))
+        return research(*args, **kwargs)
+
+    monkeypatch.setattr(ai, "research", remove_then_research)
+    fake.messages.created = [([search_result("https://stadt-a.de/news"), text("Nichts Neues")], "end_turn")]
+    fake.messages.parsed = [{"news": "", "stage": "unklar", "recommendation": "Abwarten.",
+                             "draft": {"channel": "email", "recipient_name": "", "recipient_email": "",
+                                       "subject": "Nachfrage", "body": "Guten Tag …", "suggested_date": ""}}]
+    assert pipeline.follow_up(db, ai, project_id) == {}  # no FOREIGN KEY error
+    assert db.all("SELECT * FROM drafts") == [] and db.all("SELECT * FROM notes") == []
+
+
 def test_profile_and_key(owner, app):
     owner.put("/api/profile", json={"name": "Chef", "position": "Vertrieb", "evil": "x"})
     profile = owner.get("/api/profile").json()

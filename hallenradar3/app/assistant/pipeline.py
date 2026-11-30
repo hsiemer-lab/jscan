@@ -254,6 +254,13 @@ def _still_there(conn, project_id: int) -> bool:
     return conn.execute("SELECT 1 FROM projects WHERE id=?", (project_id,)).fetchone() is not None
 
 
+def _contact_or_none(conn, contact_id: int | None) -> int | None:
+    """A new contact search may have replaced the contact meanwhile; the draft keeps its address without the link."""
+    if contact_id is None:
+        return None
+    return contact_id if conn.execute("SELECT 1 FROM contacts WHERE id=?", (contact_id,)).fetchone() else None
+
+
 def find_contacts(db: Database, ai: AI, project_id: int, language: str = "de") -> list[dict]:
     """Find the right person to contact for a project (for everyone in the team, no assistant needed).
 
@@ -325,8 +332,9 @@ def find_contacts(db: Database, ai: AI, project_id: int, language: str = "de") -
     return people
 
 
-def write_first_contact(db: Database, ai: AI, project_id: int, contact_id: int, user: dict) -> int:
-    """An individual first e-mail to one contact, written for the given team member; returns the draft id."""
+def write_first_contact(db: Database, ai: AI, project_id: int, contact_id: int, user: dict) -> int | None:
+    """An individual first e-mail to one contact, written for the given team member; returns the draft id
+    (None when the project was removed while the mail was being written)."""
     project, sources = _project_context(db, project_id)
     contact = db.one("SELECT * FROM contacts WHERE id=? AND project_id=?", (contact_id, project_id))
     if not contact:
@@ -346,11 +354,13 @@ def write_first_contact(db: Database, ai: AI, project_id: int, contact_id: int, 
         f"Bereits an andere gesendet (nicht wiederholen):\n{json.dumps(sent, ensure_ascii=False)}",
         FirstMail, effort="medium")
     with db.tx() as conn:
+        if not _still_there(conn, project_id):
+            return None
         return conn.execute(
             "INSERT INTO drafts (project_id, contact_id, user_id, purpose, channel, recipient, subject, body, suggested_date, created) "
             "VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (project_id, contact_id, user["id"], "erstkontakt", "email", contact["email"], mail.subject.strip(),
-             mail.body.strip(), date.today().isoformat(), now())).lastrowid
+            (project_id, _contact_or_none(conn, contact_id), user["id"], "erstkontakt", "email", contact["email"],
+             mail.subject.strip(), mail.body.strip(), date.today().isoformat(), now())).lastrowid
 
 
 def contact_candidates(db: Database, limit: int) -> list[int]:
@@ -389,10 +399,12 @@ def follow_up(db: Database, ai: AI, project_id: int) -> dict:
         email = history[0]["recipient"]  # a follow-up goes to whoever got the last mail
     ts = now()
     with db.tx() as conn:
+        if not _still_there(conn, project_id):
+            return {}
         conn.execute(
             "INSERT INTO drafts (project_id, contact_id, purpose, channel, recipient, subject, body, suggested_date, created) "
             "VALUES (?,?,?,?,?,?,?,?,?)",
-            (project_id, match["id"] if match else None, "nachfassen", result.draft.channel, email,
+            (project_id, _contact_or_none(conn, match["id"] if match else None), "nachfassen", result.draft.channel, email,
              result.draft.subject, result.draft.body, result.draft.suggested_date, ts))
         text = "Assistent: Nachfass-Entwurf erstellt. " + result.recommendation
         if result.news:

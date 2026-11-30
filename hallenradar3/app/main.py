@@ -729,6 +729,8 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         if not project["assigned_to"]:
             take_into_crm(user, project_id)
         draft_id = pipeline.write_first_contact(db, state.ai, project_id, contact_id, user)
+        if draft_id is None:
+            raise HTTPException(404, "Projekt nicht gefunden.")
         return db.one("SELECT * FROM drafts WHERE id=?", (draft_id,))
 
     class Assign(BaseModel):

@@ -59,6 +59,47 @@ def test_contact_search_ends_quietly_when_project_was_removed_meanwhile(app, own
     assert app.state.hr.db.all("SELECT * FROM contacts WHERE project_id=?", (pid,)) == []
 
 
+def test_first_mail_ends_quietly_when_project_was_removed_meanwhile(app, owner, fake, monkeypatch):
+    pid = project(app)
+    db = app.state.hr.db
+    with db.tx() as conn:
+        cid = conn.execute("INSERT INTO contacts (project_id, name, email, is_primary) VALUES (?,?,?,1)",
+                           (pid, "Anna Plan", "a.plan@plan.de")).lastrowid
+    ai = app.state.hr.ai
+    extract = ai.extract
+
+    def remove_then_extract(*args, **kwargs):  # "uninteressant" clicked while the mail is being written
+        with db.tx() as conn:
+            conn.execute("DELETE FROM projects WHERE id=?", (pid,))
+        return extract(*args, **kwargs)
+
+    monkeypatch.setattr(ai, "extract", remove_then_extract)
+    fake.messages.parsed = [{"subject": "Dreifeldhalle Ulm", "body": "Sehr geehrte Frau Plan, …"}]
+    assert pipeline.write_first_contact(db, ai, pid, cid, {"id": 1, "name": "Chef"}) is None  # no FOREIGN KEY error
+    assert db.all("SELECT * FROM drafts") == []
+
+
+def test_first_mail_keeps_the_address_when_the_contact_was_replaced(app, owner, fake, monkeypatch):
+    pid = project(app)
+    db = app.state.hr.db
+    with db.tx() as conn:
+        cid = conn.execute("INSERT INTO contacts (project_id, name, email, is_primary) VALUES (?,?,?,1)",
+                           (pid, "Anna Plan", "a.plan@plan.de")).lastrowid
+    ai = app.state.hr.ai
+    extract = ai.extract
+
+    def replace_then_extract(*args, **kwargs):  # a new contact search replaced the contacts meanwhile
+        with db.tx() as conn:
+            conn.execute("DELETE FROM contacts WHERE id=?", (cid,))
+        return extract(*args, **kwargs)
+
+    monkeypatch.setattr(ai, "extract", replace_then_extract)
+    fake.messages.parsed = [{"subject": "Dreifeldhalle Ulm", "body": "Sehr geehrte Frau Plan, …"}]
+    draft_id = pipeline.write_first_contact(db, ai, pid, cid, {"id": 1, "name": "Chef"})
+    draft = db.one("SELECT * FROM drafts WHERE id=?", (draft_id,))
+    assert draft["contact_id"] is None and draft["recipient"] == "a.plan@plan.de"
+
+
 def test_first_mail_puts_the_project_into_the_crm(app, owner, fake):
     pid = project(app)
     db = app.state.hr.db
