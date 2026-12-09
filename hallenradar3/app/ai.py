@@ -57,6 +57,7 @@ class Research:
 
 class AI:
     judge_model: str | None = None  # small model for high-volume judging (set from the settings)
+    contact_model: str | None = None  # web research for contacts (set from the settings)
 
     def __init__(self, db: Database, model: str, key_file: Path, client: anthropic.Anthropic | None = None):
         self.db = db
@@ -130,7 +131,7 @@ class AI:
 
     # --- public API -----------------------------------------------------
     def research(self, purpose: str, system: str, prompt: str, *, max_searches: int = 8,
-                 max_fetches: int = 4, effort: str = "medium") -> Research:
+                 max_fetches: int = 4, effort: str = "medium", model: str | None = None) -> Research:
         tools = [{"type": "web_search_20260209", "name": "web_search", "max_uses": max_searches}]
         if max_fetches:
             tools.append({"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": max_fetches})
@@ -139,7 +140,7 @@ class AI:
         texts = []
         for _ in range(5):  # initial turn plus up to four pause_turn continuations
             response = self._call(
-                self.client.beta.messages.create, max_tokens=16000, system=system, messages=messages,
+                self.client.beta.messages.create, model=model, max_tokens=16000, system=system, messages=messages,
                 tools=tools, output_config={"effort": effort})
             self._record(purpose, response)
             self._check(response)

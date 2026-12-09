@@ -30,12 +30,21 @@ VOCABULARY = {
                       "biblioteca, universidade, centro cultural, piso de madeira, licitação",
     },
     "en": {
-        "sport": "sports hall, indoor sports centre, gymnasium, multi-purpose hall, arena, sports floor, tender, "
-                 "construction, refurbishment, public works, ministry of sport",
+        "sport": "sports hall, indoor sports centre, sports complex, indoor stadium, gymnasium, multi-purpose hall, arena, "
+                 "sports floor, tender, contract award, construction, refurbishment, rehabilitation, public works, ministry of sport",
         "wohnungsbau": "residential development, apartment building, condominiums, luxury apartments, developer, "
                        "groundbreaking, hardwood floors",
         "gewerblich": "hotel development, office headquarters, museum, concert hall, theatre, library, university building, "
                       "cultural centre, fit-out, hardwood flooring, tender",
+    },
+    "ar": {
+        "sport": "صالة رياضية، صالة رياضية مغلقة، صالة متعددة الأغراض، مجمع رياضي، مدينة رياضية، ملعب داخلي، "
+                 "أرضيات رياضية خشبية، باركيه رياضي، مناقصة، منافسة، ترسية عقد، إنشاء، تطوير، ترميم، وزارة الرياضة، "
+                 "أمانة المنطقة، نادي رياضي",
+        "wohnungsbau": "مشروع سكني، مجمع سكني، ضاحية سكنية، فلل فاخرة، شقق فاخرة، أبراج سكنية، مطور عقاري، "
+                       "وزارة الإسكان، روشن، أرضيات خشبية، باركيه",
+        "gewerblich": "فندق، مشروع فندقي، منتجع، مقر رئيسي، مبنى مكاتب، متحف، مسرح، دار أوبرا، قاعة حفلات، مكتبة، "
+                      "جامعة، مدرسة، مركز ثقافي، تشطيبات داخلية، أعمال الأرضيات، باركيه، مناقصة",
     },
     "nl": {
         "sport": "sporthal, gymzaal, sportvloer, aanbesteding, nieuwbouw, renovatie, openbare werken",
@@ -84,6 +93,11 @@ COUNTRIES = {
     "UY": ("Uruguay", ["es"], [""]),
     "VE": ("Venezuela", ["es"], [""]),
     "GF": ("Französisch-Guayana", ["fr"], [""]),
+    # Middle East and Africa: few open tender portals, so news and Google matter more
+    "SA": ("Saudi-Arabien", ["ar", "en"], ["Riad und Zentralregion", "Westregion (Dschidda, Mekka, Medina)",
+                                           "Ostprovinz (Dammam, al-Chobar)", "Giga-Projekte (NEOM, Qiddiya, Rotes Meer, AlUla, Diriyah)",
+                                           "Süden und Norden (Asir, Dschāzān, Tabuk, Hail)"]),
+    "NG": ("Nigeria", ["en"], ["Lagos und Südwesten", "Abuja (FCT) und Norden", "Süden und Südosten (Port Harcourt, Enugu, Benin City)"]),
 }
 
 # Work regions people register for. Latin America is one region.
@@ -92,6 +106,8 @@ REGIONS = {
     "latam": ("Zentralamerika, Karibik & Südamerika",
               ["MX", "GT", "BZ", "SV", "HN", "NI", "CR", "PA", "CU", "DO",
                "AR", "BO", "BR", "CL", "CO", "EC", "GY", "PY", "PE", "SR", "UY", "VE", "GF"]),
+    "saudi": ("Saudi-Arabien", ["SA"]),
+    "nigeria": ("Nigeria", ["NG"]),
 }
 GROUPS = {name: codes for name, codes in REGIONS.values()}
 LANGUAGES = ("de", "en", "da")
@@ -112,15 +128,17 @@ COUNTRY_NAMES = {
            "SV": "El Salvador", "HN": "Honduras", "NI": "Nicaragua", "CR": "Costa Rica", "PA": "Panama", "CU": "Cuba",
            "DO": "Dominican Republic", "AR": "Argentina", "BO": "Bolivia", "BR": "Brazil", "CL": "Chile",
            "CO": "Colombia", "EC": "Ecuador", "GY": "Guyana", "PY": "Paraguay", "PE": "Peru", "SR": "Suriname", "UY": "Uruguay",
-           "VE": "Venezuela", "GF": "French Guiana"},
+           "VE": "Venezuela", "GF": "French Guiana", "SA": "Saudi Arabia", "NG": "Nigeria"},
     "da": {"DE": "Tyskland", "AT": "Østrig", "CH": "Schweiz", "MX": "Mexico", "GT": "Guatemala", "BZ": "Belize",
            "SV": "El Salvador", "HN": "Honduras", "NI": "Nicaragua", "CR": "Costa Rica", "PA": "Panama", "CU": "Cuba",
            "DO": "Den Dominikanske Republik", "AR": "Argentina", "BO": "Bolivia", "BR": "Brasilien",
            "CL": "Chile", "CO": "Colombia", "EC": "Ecuador", "GY": "Guyana", "PY": "Paraguay", "PE": "Peru", "SR": "Surinam",
-           "UY": "Uruguay", "VE": "Venezuela", "GF": "Fransk Guyana"},
+           "UY": "Uruguay", "VE": "Venezuela", "GF": "Fransk Guyana", "SA": "Saudi-Arabien", "NG": "Nigeria"},
 }
-REGION_NAMES = {"en": {"dach": "DACH", "latam": "Central America, Caribbean & South America"},
-                "da": {"dach": "DACH", "latam": "Mellemamerika, Caribien & Sydamerika"}}
+REGION_NAMES = {"en": {"dach": "DACH", "latam": "Central America, Caribbean & South America", "saudi": "Saudi Arabia",
+                       "nigeria": "Nigeria"},
+                "da": {"dach": "DACH", "latam": "Mellemamerika, Caribien & Sydamerika", "saudi": "Saudi-Arabien",
+                       "nigeria": "Nigeria"}}
 
 
 def country_name(code: str, lang: str = "de") -> str:

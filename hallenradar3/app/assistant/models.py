@@ -10,6 +10,8 @@ Channel = Literal["email", "telefon", "linkedin", "brief", "termin", "sonstiges"
 
 class DecisionMaker(BaseModel):
     name: str = Field(description="Name wie in der Quelle; leer, wenn nur die Funktion bekannt ist")
+    salutation: str = Field(default="", description="Anrede für die persönliche Mail: 'Frau', 'Herr' (bzw. 'Sra.', 'Sr.') "
+                            "nur wenn die Quelle oder ein eindeutiger Vorname es zeigt, sonst leer")
     role: str = Field(description="Funktion, z. B. 'Bürgermeister', 'Leiter Hochbauamt', 'Projektarchitekt'")
     organisation: str
     email: str = Field(description="nur wenn öffentlich in der Quelle genannt, sonst leer")

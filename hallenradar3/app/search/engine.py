@@ -10,7 +10,7 @@ from . import learning
 from .merge import upsert
 from .models import FoundProjects
 from .scope import RELEVANCE, SCOPE, SEGMENTS
-from .sources import MODES, directory
+from .sources import MODES, SEARCH_NOTES, directory
 
 log = logging.getLogger(__name__)
 
@@ -111,6 +111,7 @@ def run_slot(db: Database, ai: AI, country: str, region: str, mode: str = "sport
             "Suchschwerpunkte (jeweils eigene Suchanfragen):\n" + "\n".join(f"- {f}" for f in MODES[mode]["focus"]) + "\n\n"
             "Quellen, die du gezielt durchsuchen sollst (z. B. mit site:-Suche oder dem Namen der Quelle):\n"
             + "\n".join(f"- {d}" for d in directory(country, mode)) + "\n\n"
+            + (f"Hinweis zu diesem Land: {SEARCH_NOTES[country]}\n\n" if country in SEARCH_NOTES else "")
             + ("Diese Architekturbüros planen bereits Projekte für uns in diesem Land – prüfe ihre aktuellen Meldungen "
                "und Projektseiten auf weitere passende Projekte:\n" + "\n".join(f"- {a}" for a in known_architects(db, country)) + "\n\n"
                if mode == "architekten" and known_architects(db, country) else "")

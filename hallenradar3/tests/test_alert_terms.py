@@ -114,3 +114,31 @@ def test_alerts_are_told_apart_by_region_only(app, owner):
     owner.patch(f"/api/users/{uid}", json={"alerts_admin": True})
     assert {f["region"] for f in helper.get("/api/feeds").json()} == {"dach"}
     assert helper.post("/api/feeds/bulk", json={"lines": "ginásio", "market": "BR", "region": "latam"}).status_code == 403
+
+
+def test_saudi_and_nigeria_get_local_language_alerts(tmp_path, fake):
+    from app.config import Settings
+    from app.main import create_app
+    from app.regions import COUNTRIES, REGIONS, countries_for
+    from app.search import alerts
+    app = create_app(Settings(data_dir=tmp_path, scheduler=False, origin="https://test.example", translate=False,
+                              auto_contacts=False, auto_sort=False), ai_client=fake)
+    db = app.state.hr.db
+    feeds = db.all("SELECT region, market, query, url FROM alert_feeds")
+    by = lambda region, market: [f for f in feeds if f["region"] == region and f["market"] == market]  # noqa: E731
+    assert by("saudi", "SA") and by("saudi", "SA-en") and by("nigeria", "NG")
+    arabic = by("saudi", "SA")[0]
+    assert "hl=ar" in arabic["url"] and "gl=SA" in arabic["url"] and any("؀" <= ch <= "ۿ" for ch in arabic["query"])
+    assert all("Saudi" in f["url"] for f in by("saudi", "SA-en"))  # English coverage is narrowed to Saudi Arabia
+    assert all("gl=NG" in f["url"] for f in by("nigeria", "NG"))
+    assert alerts.seed_defaults(db) == 0  # only once per region
+    assert countries_for(["saudi", "nigeria"]) == ["SA", "NG"] and "ar" in COUNTRIES["SA"][1]
+    assert set(REGIONS) >= {"dach", "latam", "saudi", "nigeria"}
+
+
+def test_alerts_for_saudi_arabia_in_both_languages(owner):
+    r = owner.post("/api/feeds/bulk", json={"lines": "مجمع رياضي", "market": "alle", "region": "saudi"}).json()
+    assert r["added"] == ["مجمع رياضي"]
+    markets = sorted(f["market"] for f in owner.get("/api/feeds").json() if f["region"] == "saudi")
+    assert markets == ["SA", "SA-en"]
+    assert owner.post("/api/feeds/bulk", json={"lines": "x y z", "market": "NG", "region": "saudi"}).status_code == 400

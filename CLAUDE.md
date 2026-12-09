@@ -19,13 +19,25 @@ denselben Stand kennt. Bei neuen Entscheidungen hier ergänzen.
 
 - **Junckers-Abgrenzung** (`app/search/scope.py`): Massivholzböden; jedes Projekt ist Sport,
   Wohnungsbau oder Gewerblich.
-- **Regionen:** DACH sowie „Zentralamerika, Karibik & Südamerika“. Puerto Rico ist ausgenommen.
+- **Regionen:** DACH, „Zentralamerika, Karibik & Südamerika“, Saudi-Arabien und Nigeria (seit 09.12.2026).
+  Puerto Rico ist ausgenommen. Saudi-Arabien und Nigeria haben kaum offene Vergabeportale: Dort setzt JSCAN
+  auf Google News (Saudi-Arabien auf Arabisch und Englisch, Markt `SA` und `SA-en`; Nigeria `NG`) und auf
+  einen Hinweis für die Websuche (`SEARCH_NOTES` in `app/search/sources.py`). Fertige Alerts in Landessprache
+  legt JSCAN beim Start einmal pro Region an (`DEFAULT_ALERTS` in `app/search/alerts.py`).
   Jede Person registriert sich für eine Region und sieht nur deren Projekte.
 - **Rollen:** Inhaber, Kollege, Kunde (Court Member). Per Haken unter Team: Assistent, Court Buddy,
-  „Alerts verwalten“ (sieht Websuche, startet sie nicht).
+  LinkedIn, „Alerts verwalten“ (sieht Websuche, startet sie nicht).
+- **Freigaben LinkedIn und COURT-MEMBER (seit 09.12.2026):** Nur der Inhaber schaltet sie frei. Ohne
+  Freigabe erscheinen die Bereiche gar nicht im Menü, und der Server lehnt ihre Abrufe ab.
 - **Ansprechpartner** sind das Wichtigste: Jedes Projekt bekommt einen belegten Kontaktvorschlag;
   die Kontaktsuche geht bis zur Website des Architekturbüros (Team, Kontakt, Impressum).
   Nur öffentlich belegte Kontaktdaten, nichts raten.
+- **Kontaktsuche (seit 09.12.2026):** Websuche mit `HALLENRADAR_CONTACT_MODEL` (Sonnet), Auswertung mit
+  Haiku. Die Website des Planungsbüros (Impressum, Kontakt, Team) liest JSCAN selbst ohne KI
+  (`app/search/contactpages.py`, Cache pro Domain 120 Tage in `offices`). Jede E-Mail und Telefonnummer
+  wird auf ihrer Quellseite geprüft; steht sie dort nicht, wird sie verworfen (`contacts.confirmed`).
+- **Keine Werbung:** Junckers schreibt nur persönliche Mails von Mensch zu Mensch. Erstkontakt ist eine
+  benannte Person mit eigener Adresse vor info@; Anrede steht in `contacts.salutation`.
 - **Mein CRM:** ein Projekt gehört genau einer Person. „Uninteressant“ löscht ein Projekt für alle
   und sperrt es für künftige Suchen. Verlorene und verworfene Projekte sind nur über den
   Status-Filter sichtbar.
@@ -54,6 +66,7 @@ denselben Stand kennt. Bei neuen Entscheidungen hier ergänzen.
 
 ## Arbeitsweise mit dem Inhaber
 
+- Hochladen: Doppelklick auf `JSCAN hochladen.command` (sichert, lädt hoch, baut neu, prüft).
 - Uploads und Serverbefehle führt der Inhaber selbst aus, Schritt für Schritt. Claude gibt die
   Befehle vor und greift nie selbst auf den Server zu.
   - Upload vom Mac: `rsync -av --exclude .venv --exclude data --exclude demo-data --exclude __pycache__ --exclude .pytest_cache --exclude .env hallenradar3/ root@<server>:/opt/jscan/`

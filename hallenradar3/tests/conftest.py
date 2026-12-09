@@ -44,6 +44,13 @@ class FakeMessages:
                   parsed_output=kwargs["output_format"].model_validate(value))
 
 
+@pytest.fixture(autouse=True)
+def no_web(monkeypatch):
+    """Tests never go online: reading contact pages finds nothing unless a test serves pages itself."""
+    from app.search import contactpages
+    monkeypatch.setattr(contactpages, "fetch", lambda url: None)
+
+
 @pytest.fixture
 def fake():
     messages = FakeMessages()
@@ -53,7 +60,8 @@ def fake():
 @pytest.fixture
 def app(tmp_path, fake):
     # translation runs in background threads; tests that want it switch it on themselves
-    settings = Settings(data_dir=tmp_path, scheduler=False, origin="https://test.example", translate=False, auto_contacts=False, auto_sort=False)
+    settings = Settings(data_dir=tmp_path, scheduler=False, origin="https://test.example", translate=False, auto_contacts=False, auto_sort=False,
+                        seed_alerts=False)
     return create_app(settings, ai_client=fake)
 
 
@@ -70,12 +78,13 @@ def owner(client):
     return client
 
 
-def invite_and_login(app, owner_client, role, email, regions=("dach",), assistant=False):
+def invite_and_login(app, owner_client, role, email, regions=("dach",), assistant=False, linkedin=False):
     if role == "kunde":  # Court Members are invited in the COURT-MEMBER area
         link = owner_client.post("/api/court/members", json={"email": email, "name": role.title(), "company": "Verein"}).json()["link"]
     else:
         link = owner_client.post("/api/users", json={"email": email, "name": role.title(), "role": role,
-                                                     "regions": list(regions), "assistant": assistant}).json()["link"]
+                                                     "regions": list(regions), "assistant": assistant,
+                                                     "linkedin": linkedin}).json()["link"]
     token = link.split("#einladung=")[1]
     other = TestClient(app, headers=HEADERS)
     assert other.post("/api/invite/accept", json={"token": token, "password": "noch-ein-langes-pw"}).status_code == 200

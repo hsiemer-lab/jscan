@@ -6,7 +6,7 @@
 const LANGUAGE_NAMES = { de: "Deutsch", en: "English", da: "Dansk" };
 const LOCALE = { de: "de-DE", en: "en-GB", da: "da-DK" };
 const ROLE_LABEL = { inhaber: "Inhaber", kollege: "Kollege", kunde: "Kunde" };
-const REGION_LABEL = { dach: "DACH", latam: "Zentralamerika, Karibik & Südamerika" };
+const REGION_LABEL = { dach: "DACH", latam: "Zentralamerika, Karibik & Südamerika", saudi: "Saudi-Arabien", nigeria: "Nigeria" };
 function regionName(key) { return REGION_LABEL[key] || key; }
 
 let LANG = (() => {
@@ -36,6 +36,7 @@ const DICTIONARY = [
   ["gesperrt", "blocked", "spærret"], ["aktiv", "active", "aktiv"], ["eingeladen", "invited", "inviteret"],
   ["Einladung abgelaufen", "Invitation expired", "Invitation udløbet"], ["ja", "yes", "ja"],
   ["Zentralamerika, Karibik & Südamerika", "Central America, Caribbean & South America", "Mellemamerika, Caribien og Sydamerika"],
+  ["Saudi-Arabien", "Saudi Arabia", "Saudi-Arabien"], ["Arabisch", "Arabic", "Arabisk"], ["Englisch", "English", "Engelsk"],
   ["Alle Regionen", "All regions", "Alle regioner"],
   // portals, weekend search, weekly mail
   ["Automatischer Ablauf", "Automatic schedule", "Automatisk forløb"],
@@ -511,9 +512,9 @@ const DICTIONARY = [
   ["Ergänze zuerst unter Profil Position und Firma oder deinen Hintergrund.", "First add position and company or your background under profile.", "Tilføj først stilling og firma eller din baggrund under profil."],
   ["Ungültige Medienkombination.", "Invalid media combination.", "Ugyldig mediekombination."],
   ["Mein CRM", "My CRM", "Mit CRM"],
-  ["Alarme suchen jeden Abend nach neuen Meldungen – als Suchbegriff bei Google News oder als Feed aus Google Alerts, getrennt nach den Regionen DACH und Zentralamerika, Karibik & Südamerika. Claude prüft jede Meldung gegen die Junckers-Abgrenzung; nur passende werden zu Projekten. Neue Alarme werden sofort einmal abgefragt; mit „Testen“ siehst du, wie viele Meldungen ein Alarm gerade liefert.",
-   "Alerts look for new reports every evening – as a search term on Google News or as a feed from Google Alerts, separated into the regions DACH and Central America, Caribbean & South America. Claude checks every report against the Junckers scope; only suitable ones become projects. New alerts are fetched once right away; “Test” shows how many reports an alert currently delivers.",
-   "Alarmer søger efter nye meldinger hver aften – som søgeord på Google News eller som feed fra Google Alerts, opdelt i regionerne DACH og Mellemamerika, Caribien & Sydamerika. Claude kontrollerer hver melding mod Junckers' afgrænsning; kun relevante bliver til projekter. Nye alarmer hentes straks én gang; med „Test“ ser du, hvor mange meldinger en alarm leverer lige nu."],
+  ["Alarme suchen jeden Abend nach neuen Meldungen – als Suchbegriff bei Google News oder als Feed aus Google Alerts, getrennt nach Regionen. Claude prüft jede Meldung gegen die Junckers-Abgrenzung; nur passende werden zu Projekten. Neue Alarme werden sofort einmal abgefragt; mit „Testen“ siehst du, wie viele Meldungen ein Alarm gerade liefert.",
+   "Alerts look for new reports every evening – as a search term on Google News or as a feed from Google Alerts, separated by region. Claude checks every report against the Junckers scope; only suitable ones become projects. New alerts are fetched once right away; “Test” shows how many reports an alert currently delivers.",
+   "Alarmer søger efter nye meldinger hver aften – som søgeord på Google News eller som feed fra Google Alerts, opdelt efter region. Claude kontrollerer hver melding mod Junckers' afgrænsning; kun relevante bliver til projekter. Nye alarmer hentes straks én gang; med „Test“ ser du, hvor mange meldinger en alarm leverer lige nu."],
   ["Alle Länder der Region", "All countries of the region", "Alle lande i regionen"], ["Region gespeichert.", "Region saved.", "Region gemt."],
   ["Ohne Region", "No region", "Uden region"], ["Sie werden gleich zum ersten Mal abgefragt.", "They will be fetched for the first time shortly.", "De hentes første gang om lidt."],
   ["Alarme legst du für deine eigene Region an.", "You create alerts for your own region.", "Du opretter alarmer for din egen region."],
@@ -565,6 +566,10 @@ const DICTIONARY = [
   ["Bitte mindestens einen Bereich wählen.", "Please choose at least one segment.", "Vælg mindst ét område."],
   ["Unbekannter Markt.", "Unknown market.", "Ukendt marked."],
   ["Alerts verwalten (sieht Websuche, legt Alerts an)", "Manage alerts (sees web search, creates alerts)", "Administrer alarmer (ser websøgning, opretter alarmer)"],
+  ["LinkedIn-Bereich freischalten", "Unlock the LinkedIn area", "Giv adgang til LinkedIn-området"],
+  ["LinkedIn-Bereich freigeschaltet.", "LinkedIn area unlocked.", "LinkedIn-området er åbnet."],
+  ["LinkedIn-Bereich entzogen.", "LinkedIn area removed.", "Adgangen til LinkedIn-området er fjernet."],
+  ["LinkedIn-Bereich", "LinkedIn area", "LinkedIn-området"],
   ["Darf jetzt Alerts verwalten.", "Can now manage alerts.", "Kan nu administrere alarmer."], ["Recht „Alerts verwalten“ entzogen.", "Right “Manage alerts” removed.", "Retten „Administrer alarmer“ fjernet."],
   ["Zu den Alerts →", "To the alerts →", "Til alarmerne →"], ["Bereichsübergreifend", "Across segments", "På tværs af områder"],
   ["Alarme suchen alle zwei Stunden nach neuen Meldungen – als Suchbegriff bei Google News oder als Feed aus Google Alerts. Claude sortiert jeden Alarm nach Bereich und Thema und prüft jede Meldung gegen die Junckers-Abgrenzung; nur passende werden zu Projekten.",
@@ -677,6 +682,8 @@ const DICTIONARY = [
   ["Als Erstkontakt wählen", "Choose as first contact", "Vælg som første kontakt"],
   ["Diesen Ansprechpartner entfernen?", "Remove this contact?", "Fjern denne kontaktperson?"],
   ["Empfohlener Erstkontakt", "Recommended first contact", "Anbefalet første kontakt"],
+  ["✓ Auf der Quelle geprüft", "✓ Checked on the source", "✓ Kontrolleret på kilden"],
+  ["JSCAN hat die Quellseite selbst gelesen und die Kontaktdaten dort gefunden.", "JSCAN read the source page itself and found the contact details there.", "JSCAN har selv læst kildesiden og fundet kontaktoplysningerne der."],
   ["Keine E-Mail-Adresse veröffentlicht – im Entwurf ergänzen.", "No e-mail address published – add it in the draft.", "Ingen e-mailadresse offentliggjort – tilføj den i kladden."],
   ["Ansprechpartner selbst eintragen", "Add a contact yourself", "Tilføj selv en kontaktperson"],
   ["Funktion", "Role", "Funktion"],

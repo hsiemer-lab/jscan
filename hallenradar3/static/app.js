@@ -121,7 +121,9 @@ function buildNav() {
   const [path] = location.hash.slice(1).split("?");
   const [page, sub] = path.split("/");
   const area = page === "linkedin" ? "linkedin" : page === "court" || me.role === "kunde" ? "court" : "jscan";
-  const areas = me.role === "kunde" ? [["court", "COURT-MEMBER"]] : [["radar", "JSCAN"], ["linkedin", "LinkedIn"], ["court", "COURT-MEMBER"]];
+  // LinkedIn and COURT-MEMBER only appear once the owner has unlocked them for this person
+  const areas = me.role === "kunde" ? [["court", "COURT-MEMBER"]]
+    : [["radar", "JSCAN"], me.linkedin ? ["linkedin", "LinkedIn"] : null, me.court_buddy ? ["court", "COURT-MEMBER"] : null].filter(Boolean);
   // The brand text is the JSCAN area link (as on the live site); the other areas are buttons.
   document.getElementById("brand-name").hidden = true;
   $areas.replaceChildren(...areas.map(([id, label]) => h("a", { href: "#" + id, class: id === "radar" ? "area-home" : null,
@@ -210,6 +212,8 @@ async function route() {
   const views = { radar: viewRadar, crm: viewCrm, projekt: () => viewProject(Number(arg)), assistent: viewAssistant,
     linkedin: () => viewLinkedIn(arg || "uebersicht", query),
     quellen: viewSources, alerts: viewAlerts, team: viewTeam, einstellungen: viewSettings, court: () => viewCourt(arg || "", query) };
+  const locked = (page === "linkedin" && !me.linkedin) || (page === "court" && me.role !== "kunde" && !me.court_buddy);
+  if (locked) { location.replace("#radar"); return; }  // not unlocked: the area does not exist for this person
   const view = (me.role === "kunde" && page !== "einstellungen" ? views.court : views[page]) || viewRadar;
   try { await view(); } catch (e) { render(h("p", { class: "notice" }, e.message)); }
 }
@@ -556,7 +560,8 @@ function contactsBlock(p) {
       await api(`/api/projects/${p.id}/contacts/${c.id}`, { method: "DELETE" }); reload(); }); } }, "Entfernen"));
     return h("div", { class: "card contact" + (c.is_primary ? " recommended" : "") },
       c.is_primary ? h("span", { class: "pill ok" }, "Empfohlener Erstkontakt") : null,
-      h("h3", {}, c.name || c.role || c.organisation),
+      c.confirmed ? h("span", { class: "pill", title: tr("JSCAN hat die Quellseite selbst gelesen und die Kontaktdaten dort gefunden.") }, "✓ Auf der Quelle geprüft") : null,
+      h("h3", {}, c.name ? [c.salutation, c.name].filter(Boolean).join(" ") : (c.role || c.organisation)),
       h("div", { class: "meta" }, [c.name ? c.role : "", c.organisation].filter(Boolean).join(" · ")),
       c.email ? h("div", {}, h("a", { href: `mailto:${c.email}` }, c.email)) : h("div", { class: "meta" }, "Keine E-Mail-Adresse veröffentlicht – im Entwurf ergänzen."),
       c.phone ? h("div", {}, h("a", { href: `tel:${c.phone.replace(/[^+\d]/g, "")}` }, c.phone)) : null,
@@ -1042,7 +1047,7 @@ async function viewAlerts() {
   const [feeds, runs] = await Promise.all([api("/api/feeds"), api("/api/runs")]);
   const canEdit = !!me.alerts_admin;
   const parts = [h("h1", {}, "Alerts"),
-    h("p", { class: "meta" }, "Alarme suchen jeden Abend nach neuen Meldungen – als Suchbegriff bei Google News oder als Feed aus Google Alerts, getrennt nach den Regionen DACH und Zentralamerika, Karibik & Südamerika. Claude prüft jede Meldung gegen die Junckers-Abgrenzung; nur passende werden zu Projekten. Neue Alarme werden sofort einmal abgefragt; mit „Testen“ siehst du, wie viele Meldungen ein Alarm gerade liefert.")];
+    h("p", { class: "meta" }, "Alarme suchen jeden Abend nach neuen Meldungen – als Suchbegriff bei Google News oder als Feed aus Google Alerts, getrennt nach Regionen. Claude prüft jede Meldung gegen die Junckers-Abgrenzung; nur passende werden zu Projekten. Neue Alarme werden sofort einmal abgefragt; mit „Testen“ siehst du, wie viele Meldungen ein Alarm gerade liefert.")];
   const active = feeds.filter((f) => f.active);
   const totals = feeds.reduce((a, f) => ({ items: a.items + f.items, taken: a.taken + f.taken }), { items: 0, taken: 0 });
   parts.push(h("div", { class: "metrics" },
@@ -1051,14 +1056,27 @@ async function viewAlerts() {
     h("div", {}, h("span", {}, "Zu Projekten übernommen"), h("strong", {}, totals.taken))));
 
   if (canEdit) {
-    const fetchBtn = h("button", { disabled: runs.jobs.alerts === "läuft" }, runs.jobs.alerts === "läuft" ? "Alerts werden abgerufen …" : "Alerts jetzt abrufen");
-    fetchBtn.addEventListener("click", () => act(fetchBtn, async () => { await api("/api/alerts/run", { method: "POST" }); viewAlerts(); }, "Alerts werden abgerufen."));
+    // one button for all alerts: fetch every active alert now and let Claude judge the new reports
+    const running = runs.jobs.alerts === "läuft";
+    const fetchBtn = h("button", { class: "primary", disabled: running || !active.length },
+      running ? "Alle Alerts laufen gerade …" : `${tr("Alle Alerts jetzt auslösen")} (${active.length})`);
+    fetchBtn.addEventListener("click", () => {
+      if (!window.confirm(tr("Alle aktiven Alerts jetzt abrufen? Claude prüft danach jede neue Meldung, das kostet ein paar Cent je 15 Meldungen."))) return;
+      act(fetchBtn, async () => { await api("/api/alerts/run", { method: "POST" }); viewAlerts(); }, "Alle Alerts werden abgerufen und geprüft.");
+    });
+    const lastRun = runs.runs.find((r) => r.kind === "alerts");
+    parts.push(h("div", { class: "card" },
+      h("div", { class: "row" }, fetchBtn,
+        lastRun ? h("span", { class: "meta" }, running ? `${tr("Läuft seit")} ${fmtDateTime(lastRun.started)}`
+          : `${tr("Zuletzt")} ${fmtDateTime(lastRun.finished || lastRun.started)}: ${lastRun.found} ${tr("passende Meldungen")}, ${lastRun.created} ${tr("neue Projekte")}`
+            + (lastRun.error ? ` · ${lastRun.error}` : "")) : h("span", { class: "meta" }, "Noch kein Lauf.")),
+      h("p", { class: "meta" }, "Ruft alle aktiven Alerts aller Regionen sofort ab, statt bis zum Abendlauf um 20 Uhr zu warten. Neue Meldungen prüft Claude gleich danach; passende werden zu Projekten im Radar.")));
     const myRegions = me.role === "inhaber" ? REGION_KEYS : REGION_KEYS.filter((k) => (me.regions || []).includes(k));
     const region = h("select", { name: "region" }, ...myRegions.map((k) => h("option", { value: k }, regionName(k))));
     const market = h("select", { name: "market" });
     const fillMarkets = () => {
-      const codes = ALERT_MARKETS.filter((c) => (meta.groups[REGION_GROUP[region.value]] || []).includes(c));
-      market.replaceChildren(h("option", { value: "alle" }, "Alle Länder der Region"), ...codes.map((c) => h("option", { value: c }, country(c))));
+      const codes = ALERT_MARKETS.filter((c) => (meta.groups[REGION_GROUP[region.value]] || []).includes(c.split("-")[0]));
+      market.replaceChildren(h("option", { value: "alle" }, "Alle Länder der Region"), ...codes.map((c) => h("option", { value: c }, marketLabel(c))));
     };
     region.addEventListener("change", fillMarkets);
     fillMarkets();
@@ -1069,7 +1087,7 @@ async function viewAlerts() {
       h("div", { class: "row" }, h("label", {}, "Region", region), h("label", {}, "Land für Suchbegriffe", market)),
       h("p", { class: "meta" }, "Platzhalter wie [Stadt] oder [Bundesland] lässt JSCAN weg – ein Alarm sucht ohnehin im ganzen Land. Bestehende Google Alerts übernimmst du, indem du dort bei „Zustellung an“ den Punkt „RSS-Feed“ wählst und die Feed-Adresse hier einfügst."),
       h("p", { class: "meta" }, "Tipp: Ein Suchbegriff findet nur Meldungen, die alle Wörter enthalten, und nur auf Nachrichtenseiten. Kurze Begriffe finden mehr. Mit OR verbindest du Varianten, z. B. „Neubau Sporthalle OR Turnhalle OR Dreifeldhalle“. Seiten von Gemeinden und Ämtern erreichen die RSS-Feeds aus Google Alerts besser."),
-      h("div", { class: "row" }, h("button", { class: "primary" }, "Alarme anlegen"), fetchBtn));
+      h("div", { class: "row" }, h("button", { class: "primary" }, "Alarme anlegen")));
     const result = h("div");
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1091,7 +1109,7 @@ async function viewAlerts() {
 
   const rate = (f) => (f.items ? Math.round((100 * f.taken) / f.items) : 0);
   const row = (f) => h("tr", { class: f.active ? null : "paused" },
-    h("td", {}, f.label, h("div", { class: "meta" }, f.query ? `Suchbegriff · ${country(f.market)}` : "Google-Alerts-Feed",
+    h("td", {}, f.label, h("div", { class: "meta" }, f.query ? `Suchbegriff · ${marketLabel(f.market)}` : "Google-Alerts-Feed",
       f.active ? "" : " · pausiert", f.created_by_name ? ` · ${f.created_by_name}` : ""), f.last_error ? h("div", { class: "meta" }, f.last_error) : null),
     h("td", {}, f.items), h("td", {}, f.taken),
     h("td", {}, f.items ? h("span", { class: "pill" + (rate(f) >= 20 ? " ok" : rate(f) === 0 && f.items >= 20 ? " hot" : "") }, `${rate(f)} %`) : "–"),
@@ -1134,9 +1152,12 @@ async function viewAlerts() {
 }
 
 // ---------- team ----------
-const REGION_KEYS = ["dach", "latam"];
-const ALERT_MARKETS = ["DE", "AT", "CH", "BR", "MX", "CO", "CL", "AR", "PE"];
-const REGION_GROUP = { dach: "DACH", latam: "Zentralamerika, Karibik & Südamerika" };
+const REGION_KEYS = ["dach", "latam", "saudi", "nigeria"];
+const ALERT_MARKETS = ["DE", "AT", "CH", "BR", "MX", "CO", "CL", "AR", "PE", "SA", "SA-en", "NG"];
+const REGION_GROUP = { dach: "DACH", latam: "Zentralamerika, Karibik & Südamerika", saudi: "Saudi-Arabien", nigeria: "Nigeria" };
+// a market is a country, or a country in one of its languages (Saudi Arabia: Arabic and English press)
+const MARKET_LANG = { SA: "Arabisch", "SA-en": "Englisch" };
+const marketLabel = (m) => country(m.split("-")[0]) + (MARKET_LANG[m] ? ` (${tr(MARKET_LANG[m])})` : "");
 const RESET_MAIL = {
   de: ["Neues Passwort für {area}", "Hallo {name},\n\nüber diesen persönlichen Link legst du ein neues Passwort für {area} fest (gültig 24 Stunden):\n\n{link}\n\nViele Grüße\n{me}"],
   en: ["New password for {area}", "Hello {name},\n\nuse this personal link to set a new password for {area} (valid for 24 hours):\n\n{link}\n\nBest regards\n{me}"],
@@ -1187,14 +1208,16 @@ async function viewTeam(invite) {
       const assistant = h("input", { type: "checkbox" });
       const buddy = h("input", { type: "checkbox" });
       const alertsRight = h("input", { type: "checkbox" });
+      const linkedinRight = h("input", { type: "checkbox" });
       return h("div", { class: "pending" },
         h("p", {}, h("strong", {}, u.name), " · ", u.email, h("span", { class: "meta" }, ` · ${LANGUAGE_NAMES[u.language] || u.language} · ${fmtDateTime(u.created)}`)),
         regions, h("label", { class: "check" }, assistant, "Persönlichen Assistenten freischalten"),
         h("label", { class: "check" }, buddy, "Als Court Buddy freischalten"),
         h("label", { class: "check" }, alertsRight, "Alerts verwalten (sieht Websuche, legt Alerts an)"),
+        h("label", { class: "check" }, linkedinRight, "LinkedIn-Bereich freischalten"),
         h("div", { class: "row" },
           h("button", { class: "primary", onclick: (e) => act(e.currentTarget, async () => {
-            await api(`/api/users/${u.id}/approve`, { method: "POST", body: { regions: checkedRegions(regions), assistant: assistant.checked, court_buddy: buddy.checked, alerts_admin: alertsRight.checked } }); reload();
+            await api(`/api/users/${u.id}/approve`, { method: "POST", body: { regions: checkedRegions(regions), assistant: assistant.checked, court_buddy: buddy.checked, alerts_admin: alertsRight.checked, linkedin: linkedinRight.checked } }); reload();
           }, `${u.name} ist freigegeben.`) }, "Freigeben"),
           h("button", { class: "danger", onclick: (e) => { if (confirm(`Registrierung von ${u.name} ablehnen und löschen?`)) act(e.currentTarget, async () => { await api(`/api/users/${u.id}/reject`, { method: "POST" }); reload(); }); } }, "Ablehnen")));
     })) : null;
@@ -1225,9 +1248,16 @@ async function viewTeam(invite) {
         box.checked ? "Darf jetzt Alerts verwalten." : "Recht „Alerts verwalten“ entzogen."));
       alertsCell = h("label", { class: "check" }, box, "Alerts");
     }
+    let linkedinCell = h("span", {}, owner ? "ja" : "–");
+    if (u.role === "kollege") {
+      const box = h("input", { type: "checkbox", checked: !!u.linkedin });
+      box.addEventListener("change", () => act(box, () => api(`/api/users/${u.id}`, { method: "PATCH", body: { linkedin: box.checked } }),
+        box.checked ? "LinkedIn-Bereich freigeschaltet." : "LinkedIn-Bereich entzogen."));
+      linkedinCell = h("label", { class: "check" }, box, "LinkedIn");
+    }
     if (u.role === "kunde") return null;  // Court Members are managed under COURT-MEMBER
     return h("tr", {}, h("td", {}, u.name, h("div", { class: "meta" }, u.email)), h("td", {}, ROLE_LABEL[u.role] || u.role),
-      h("td", {}, regions), h("td", {}, assistant), h("td", {}, buddy), h("td", {}, alertsCell),
+      h("td", {}, regions), h("td", {}, assistant), h("td", {}, buddy), h("td", {}, linkedinCell), h("td", {}, alertsCell),
       h("td", {}, !u.active ? "gesperrt" : u.activated ? "aktiv" : u.invite_open ? "eingeladen" : "Einladung abgelaufen"),
       h("td", {}, owner ? "" : h("div", { class: "row" },
         !u.activated ? h("button", { onclick: (e) => act(e.currentTarget, async () => showLink({ ...u, ...(await api(`/api/users/${u.id}/invite`, { method: "POST" })) })) }, "Einladung erneut senden")
@@ -1245,6 +1275,7 @@ async function viewTeam(invite) {
   const inviteAssistant = h("input", { type: "checkbox" });
   const inviteBuddy = h("input", { type: "checkbox" });
   const inviteAlerts = h("input", { type: "checkbox" });
+  const inviteLinkedin = h("input", { type: "checkbox" });
   const form = h("form", { class: "stack" },
     h("label", {}, "Name", h("input", { name: "name", required: true })),
     h("label", {}, "E-Mail", h("input", { name: "email", type: "email", required: true })),
@@ -1255,10 +1286,11 @@ async function viewTeam(invite) {
     h("label", { class: "check" }, inviteAssistant, "Persönlichen Assistenten freischalten"),
     h("label", { class: "check" }, inviteBuddy, "Als Court Buddy freischalten"),
     h("label", { class: "check" }, inviteAlerts, "Alerts verwalten (sieht Websuche, legt Alerts an)"),
+    h("label", { class: "check" }, inviteLinkedin, "LinkedIn-Bereich freischalten"),
     h("div", { class: "row" }, h("button", { class: "primary" }, "Einladen")));
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const values = { ...formData(form), regions: checkedRegions(inviteRegions), assistant: inviteAssistant.checked, court_buddy: inviteBuddy.checked, alerts_admin: inviteAlerts.checked };
+    const values = { ...formData(form), regions: checkedRegions(inviteRegions), assistant: inviteAssistant.checked, court_buddy: inviteBuddy.checked, alerts_admin: inviteAlerts.checked, linkedin: inviteLinkedin.checked };
     const r = await act(form.querySelector("button.primary"), () => api("/api/users", { method: "POST", body: values }));
     if (r) await viewTeam({ ...values, ...r });
   });
@@ -1266,7 +1298,7 @@ async function viewTeam(invite) {
   render(h("h1", {}, "Team"), pendingBox, linkBox,
     h("p", { class: "meta" }, "Rechte gibst und entziehst du direkt mit den Haken – die Änderung gilt sofort. „Sperren“ beendet den Zugang sofort und lässt sich rückgängig machen. „Löschen“ entfernt das Konto endgültig; Projekte aus dem CRM der Person werden wieder frei."),
     h("div", { class: "scroll" }, h("table", {},
-      h("tr", {}, h("th", {}, "Name"), h("th", {}, "Rolle"), h("th", {}, "Region"), h("th", {}, "Assistent"), h("th", {}, "Court Buddy"), h("th", {}, "Alerts"), h("th", {}, "Status"), h("th", {}, "")),
+      h("tr", {}, h("th", {}, "Name"), h("th", {}, "Rolle"), h("th", {}, "Region"), h("th", {}, "Assistent"), h("th", {}, "Court Buddy"), h("th", {}, "LinkedIn"), h("th", {}, "Alerts"), h("th", {}, "Status"), h("th", {}, "")),
       ...rows)),
     h("h2", {}, "Neue Person einladen"), h("div", { class: "card" }, form));
   if (invite && invite.link) showLink(invite);
@@ -1308,7 +1340,8 @@ async function viewSettings() {
       ...(me.role === "kunde" ? [] : [
         h("dt", {}, "Region"), h("dd", {}, isOwner ? "Alle Regionen" : me.regions.map(regionName).join(", ")),
         h("dt", {}, "Persönlicher Assistent"), h("dd", {}, me.assistant ? "freigeschaltet" : "nicht freigeschaltet – entscheidet der Inhaber"),
-        h("dt", {}, "Court Buddy"), h("dd", {}, me.court_buddy ? "ja" : "nein – entscheidet der Inhaber")])),
+        h("dt", {}, "Court Buddy"), h("dd", {}, me.court_buddy ? "ja" : "nein – entscheidet der Inhaber"),
+        h("dt", {}, "LinkedIn-Bereich"), h("dd", {}, me.linkedin ? "freigeschaltet" : "nicht freigeschaltet – entscheidet der Inhaber")])),
     h("label", {}, "Sprache", language),
     me.role !== "kunde" ? weeklyMailSettings() : null));
 

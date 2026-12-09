@@ -42,6 +42,9 @@ class State:
         self.db = Database(settings.db_path)
         self.ai = AI(self.db, settings.model, settings.data_dir / ".anthropic-key", client=ai_client)
         self.ai.judge_model = settings.judge_model  # alerts and portal hits are judged by the small model
+        self.ai.contact_model = settings.contact_model  # web research for contacts
+        if settings.seed_alerts:  # ready-made local-language alerts for new regions (once per region)
+            alerts.seed_defaults(self.db)
         self.jobs: dict[str, str] = {}
         self.jobs_lock = threading.Lock()
         self.translate_failed: dict[str, int] = {}
@@ -157,6 +160,15 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
 
     def has_assistant(user) -> bool:
         return user["role"] == "inhaber" or (user["role"] == "kollege" and bool(user["assistant"]))
+
+    def can_linkedin(user) -> bool:
+        """The LinkedIn area: the owner, and colleagues the owner unlocked under Team."""
+        return user["role"] == "inhaber" or (user["role"] == "kollege" and bool(user.get("linkedin")))
+
+    def linkedin_user(user=Depends(current)):
+        if not can_linkedin(user):
+            raise HTTPException(403, "Der LinkedIn-Bereich ist für dich nicht freigeschaltet. Das entscheidet der Inhaber unter Team.")
+        return user
 
     def can_manage_alerts(user) -> bool:
         return user["role"] == "inhaber" or (user["role"] == "kollege" and bool(user.get("alerts_admin")))
@@ -286,8 +298,8 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         if user:
             user = {**user, "regions": parse_regions(user["regions"]), "assistant": has_assistant(user),
                     "court_buddy": user["role"] == "inhaber" or bool(user["court_buddy"]),
-                    "alerts_admin": can_manage_alerts(user)}
-            flags["avatar"] = bool(db.one("SELECT 1 AS x FROM linkedin_avatars WHERE user_id=?", (user["id"],)))
+                    "alerts_admin": can_manage_alerts(user), "linkedin": can_linkedin(user)}
+            flags["avatar"] = can_linkedin(user) and bool(db.one("SELECT 1 AS x FROM linkedin_avatars WHERE user_id=?", (user["id"],)))
             flags["ai"] = state.ai.configured()
         if user and user["role"] == "inhaber":
             flags.update(mail=notify.configured(settings), court_mail=notify.court_mailbox(settings),
@@ -1135,6 +1147,7 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         assistant: bool = False
         court_buddy: bool = False
         alerts_admin: bool = False
+        linkedin: bool = False
         language: str = "de"
 
     @app.get("/api/users")
@@ -1146,8 +1159,9 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         if body.role != "kollege":  # Court Members are invited in the COURT-MEMBER area with their Court Buddy
             raise HTTPException(400, "Hier werden Kollegen eingeladen. Court Member lädst du unter COURT-MEMBER ein.")
         user_id = auth.create_user(db, body.email, body.name, body.role, regions=body.regions, language=body.language)
-        if body.assistant or body.court_buddy or body.alerts_admin:
-            auth.update_user(db, user_id, assistant=body.assistant, court_buddy=body.court_buddy, alerts_admin=body.alerts_admin)
+        if body.assistant or body.court_buddy or body.alerts_admin or body.linkedin:
+            auth.update_user(db, user_id, assistant=body.assistant, court_buddy=body.court_buddy, alerts_admin=body.alerts_admin,
+                             linkedin=body.linkedin)
         return deliver_now(invitations.send_team(db, settings, user_id, user))
 
     def deliver_now(result: dict) -> dict:
@@ -1178,16 +1192,17 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         language: str | None = None
         court_buddy: bool | None = None
         alerts_admin: bool | None = None
+        linkedin: bool | None = None
 
     @app.patch("/api/users/{user_id}")
     def change_user(user_id: int, body: UserChange, _=Depends(owner)):
-        auth.update_user(db, user_id, body.regions, body.assistant, body.language, body.court_buddy, body.alerts_admin)
+        auth.update_user(db, user_id, body.regions, body.assistant, body.language, body.court_buddy, body.alerts_admin, body.linkedin)
         return {"ok": True}
 
     @app.post("/api/users/{user_id}/approve")
     def approve_user(user_id: int, body: UserChange | None = None, _=Depends(owner)):
         if body:
-            auth.update_user(db, user_id, body.regions, body.assistant, None, body.court_buddy, body.alerts_admin)
+            auth.update_user(db, user_id, body.regions, body.assistant, None, body.court_buddy, body.alerts_admin, body.linkedin)
         user = auth.approve(db, user_id)
         if not user["approved"]:
             subject, text = notify.approved(user["language"], user["name"], settings.origin.rstrip("/"))
@@ -1280,7 +1295,7 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
             raise HTTPException(503, "Für die KI-Funktion fehlt der Anthropic-API-Schlüssel (Einstellungen).")
 
     @app.get("/api/linkedin")
-    def linkedin_data(user=Depends(radar_user)):
+    def linkedin_data(user=Depends(linkedin_user)):
         uid = user["id"]
         return {
             "linkedin": li.status(db, uid, settings),
@@ -1295,7 +1310,7 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         }
 
     @app.post("/api/linkedin/connect")
-    def linkedin_connect(user=Depends(radar_user)):
+    def linkedin_connect(user=Depends(linkedin_user)):
         return {"url": li.start(db, user["id"], settings)}
 
     @app.get(li.CALLBACK_PATH)
@@ -1304,12 +1319,12 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         return RedirectResponse("/#linkedin/profil?verbindung=" + ("ok" if ok else "fehler"), status_code=303)
 
     @app.post("/api/linkedin/disconnect")
-    def linkedin_disconnect(user=Depends(radar_user)):
+    def linkedin_disconnect(user=Depends(linkedin_user)):
         li.disconnect(db, user["id"])
         return {"ok": True}
 
     @app.post("/api/linkedin/refresh-profile")
-    def linkedin_refresh(user=Depends(radar_user)):
+    def linkedin_refresh(user=Depends(linkedin_user)):
         try:
             return li.refresh_profile(db, user["id"], settings)
         except li.ReconnectNeeded as e:
@@ -1318,14 +1333,14 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
             raise HTTPException(502, "LinkedIn-Profildaten konnten nicht geladen werden. Bitte neu verbinden.") from None
 
     @app.get("/api/linkedin/avatar")
-    def linkedin_avatar(user=Depends(radar_user)):
+    def linkedin_avatar(user=Depends(linkedin_user)):
         row = db.one("SELECT mime, content FROM linkedin_avatars WHERE user_id=?", (user["id"],))
         if not row:
             raise HTTPException(404, "Kein Profilbild.")
         return Response(row["content"], media_type=row["mime"], headers={"Cache-Control": "private, max-age=3600"})
 
     @app.put("/api/linkedin/brand")
-    def linkedin_brand(body: dict, user=Depends(radar_user)):
+    def linkedin_brand(body: dict, user=Depends(linkedin_user)):
         return editorial.save_brand(db, user["id"], body)
 
     async def read_body(request: Request, limit: int) -> bytes:
@@ -1340,7 +1355,7 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         return bytes(data)
 
     @app.post("/api/linkedin/photos")
-    async def add_brand_photo(request: Request, user=Depends(radar_user)):
+    async def add_brand_photo(request: Request, user=Depends(linkedin_user)):
         mime = request.headers.get("content-type", "").split(";")[0]
         raw = await read_body(request, 5 * 1024 * 1024)
         signatures = {"image/jpeg": b"\xff\xd8\xff", "image/png": b"\x89PNG\r\n\x1a\n"}
@@ -1355,40 +1370,40 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         return {"id": photo_id}
 
     @app.get("/api/linkedin/photos/{photo_id}")
-    def brand_photo(photo_id: str, user=Depends(radar_user)):
+    def brand_photo(photo_id: str, user=Depends(linkedin_user)):
         row = db.one("SELECT mime, content FROM brand_photos WHERE id=? AND user_id=?", (photo_id, user["id"]))
         if not row:
             raise HTTPException(404, "Bild nicht gefunden.")
         return Response(row["content"], media_type=row["mime"], headers={"Cache-Control": "private, no-store"})
 
     @app.delete("/api/linkedin/photos/{photo_id}")
-    def delete_brand_photo(photo_id: str, user=Depends(radar_user)):
+    def delete_brand_photo(photo_id: str, user=Depends(linkedin_user)):
         with db.tx() as conn:
             conn.execute("DELETE FROM brand_photos WHERE id=? AND user_id=?", (photo_id, user["id"]))
         return {"ok": True}
 
     # posts
     @app.post("/api/linkedin/posts")
-    def create_post(body: dict, user=Depends(radar_user)):
+    def create_post(body: dict, user=Depends(linkedin_user)):
         return {"id": posts.save(db, settings, user["id"], body)}
 
     @app.put("/api/linkedin/posts/{post_id}")
-    def update_post(post_id: int, body: dict, user=Depends(radar_user)):
+    def update_post(post_id: int, body: dict, user=Depends(linkedin_user)):
         return {"id": posts.save(db, settings, user["id"], body, post_id)}
 
     @app.delete("/api/linkedin/posts/{post_id}")
-    def delete_post(post_id: int, user=Depends(radar_user)):
+    def delete_post(post_id: int, user=Depends(linkedin_user)):
         posts.delete(db, user["id"], post_id)
         return {"ok": True}
 
     @app.post("/api/linkedin/posts/{post_id}/publish-now")
-    def publish_now(post_id: int, user=Depends(radar_user)):
+    def publish_now(post_id: int, user=Depends(linkedin_user)):
         posts.publish_now(db, settings, user["id"], post_id)
         state.background("linkedin-publish", publish_due)
         return {"queued": True}
 
     @app.post("/api/linkedin/posts/{post_id}/media")
-    async def upload_media(post_id: int, request: Request, user=Depends(radar_user)):
+    async def upload_media(post_id: int, request: Request, user=Depends(linkedin_user)):
         from urllib.parse import unquote
         raw = await read_body(request, posts.MEDIA_LIMIT)
         mime = request.headers.get("content-type", "").split(";")[0]
@@ -1396,7 +1411,7 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         return {"id": posts.add_media(db, user["id"], post_id, raw, mime, name)}
 
     @app.get("/api/linkedin/posts/{post_id}/media/{media_id}")
-    def get_media(post_id: int, media_id: str, vorschau: int = 0, user=Depends(radar_user)):
+    def get_media(post_id: int, media_id: str, vorschau: int = 0, user=Depends(linkedin_user)):
         content, mime, name = posts.get_media(db, user["id"], post_id, media_id, bool(vorschau))
         disposition = "inline" if mime.startswith("image/") else "attachment"
         return Response(content, media_type=mime, headers={
@@ -1404,21 +1419,21 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
             "Cache-Control": "private, no-store"})
 
     @app.delete("/api/linkedin/posts/{post_id}/media/{media_id}")
-    def delete_media(post_id: int, media_id: str, user=Depends(radar_user)):
+    def delete_media(post_id: int, media_id: str, user=Depends(linkedin_user)):
         posts.remove_media(db, user["id"], post_id, media_id)
         return {"ok": True}
 
     # knowledge (shared)
     @app.post("/api/linkedin/knowledge")
-    def add_knowledge(body: dict, user=Depends(radar_user)):
+    def add_knowledge(body: dict, user=Depends(linkedin_user)):
         return {"id": editorial.save_knowledge(db, user, body)}
 
     @app.put("/api/linkedin/knowledge/{item_id}")
-    def edit_knowledge(item_id: int, body: dict, user=Depends(radar_user)):
+    def edit_knowledge(item_id: int, body: dict, user=Depends(linkedin_user)):
         return {"id": editorial.save_knowledge(db, user, body, item_id)}
 
     @app.delete("/api/linkedin/knowledge/{item_id}")
-    def remove_knowledge(item_id: int, user=Depends(radar_user)):
+    def remove_knowledge(item_id: int, user=Depends(linkedin_user)):
         editorial.delete_knowledge(db, user, item_id)
         return {"ok": True}
 
@@ -1426,7 +1441,7 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         keywords: str
 
     @app.put("/api/linkedin/keywords")
-    def save_keywords(body: Keywords, user=Depends(radar_user)):
+    def save_keywords(body: Keywords, user=Depends(linkedin_user)):
         with db.tx() as conn:
             conn.execute("INSERT INTO engagement VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET keywords=excluded.keywords",
                          (user["id"], body.keywords.strip()[:500]))
@@ -1441,7 +1456,7 @@ def create_app(settings: Settings | None = None, ai_client=None) -> FastAPI:
         source: str = ""
 
     @app.post("/api/linkedin/ai/{action}")
-    def linkedin_ai(action: str, body: AIRequest, user=Depends(radar_user)):
+    def linkedin_ai(action: str, body: AIRequest, user=Depends(linkedin_user)):
         need_ai()
         if action == "redaktion":
             return editorial.compose(db, state.ai, user, body.text[:12000], body.knowledge_id)

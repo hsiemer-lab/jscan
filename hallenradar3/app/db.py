@@ -301,6 +301,13 @@ CREATE TABLE IF NOT EXISTS translations (
     PRIMARY KEY (hash, lang)
 );
 
+-- Websites of planning offices, read by JSCAN itself (imprint, contact, team); reused across projects.
+CREATE TABLE IF NOT EXISTS offices (
+    domain TEXT PRIMARY KEY,
+    data TEXT NOT NULL,
+    checked INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS usage (
     id INTEGER PRIMARY KEY,
     ts INTEGER NOT NULL,
@@ -328,7 +335,8 @@ class Database:
                       ("assistant", "INTEGER NOT NULL DEFAULT 0"), ("language", "TEXT NOT NULL DEFAULT 'de'"), ("court_buddy", "INTEGER NOT NULL DEFAULT 0"), ("phone", "TEXT NOT NULL DEFAULT ''"),
                       ("weekly_mail", "INTEGER NOT NULL DEFAULT 1"),
                       ("mail_segments", "TEXT NOT NULL DEFAULT ''"),
-                      ("alerts_admin", "INTEGER NOT NULL DEFAULT 0")],  # owner lets a colleague manage alerts  # segments in the Monday mail ('' = all)
+                      ("alerts_admin", "INTEGER NOT NULL DEFAULT 0"),
+                      ("linkedin", "INTEGER NOT NULL DEFAULT 0")],  # owner unlocks the LinkedIn area per colleague  # owner lets a colleague manage alerts  # segments in the Monday mail ('' = all)
             # assigned_to: the person who has the project in their CRM (one per project, so nobody contacts twice)
             "projects": [("assigned_to", "INTEGER REFERENCES users(id) ON DELETE SET NULL"),
                          ("contacts_checked", "INTEGER NOT NULL DEFAULT 0"),  # last contact search
@@ -336,7 +344,10 @@ class Database:
                          # stock review against the Junckers scope: 0 = not yet checked; state '', 'passt' or 'zweifel'
                          ("reviewed", "INTEGER NOT NULL DEFAULT 0"), ("review_state", "TEXT NOT NULL DEFAULT ''"),
                          ("review_note", "TEXT NOT NULL DEFAULT ''")],
-            "contacts": [("why", "TEXT NOT NULL DEFAULT ''"), ("is_primary", "INTEGER NOT NULL DEFAULT 0")],
+            "contacts": [("why", "TEXT NOT NULL DEFAULT ''"), ("is_primary", "INTEGER NOT NULL DEFAULT 0"),
+                         ("salutation", "TEXT NOT NULL DEFAULT ''"),  # 'Frau', 'Herr' or '' for the greeting
+                         # 1 = JSCAN read the source page itself and found the e-mail/phone there
+                         ("confirmed", "INTEGER NOT NULL DEFAULT 0")],
             "drafts": [("user_id", "INTEGER REFERENCES users(id) ON DELETE SET NULL")],  # who the draft was written for
             "outbox": [("account", "TEXT NOT NULL DEFAULT ''"), ("html", "TEXT NOT NULL DEFAULT ''"),
                        ("reply_to", "TEXT NOT NULL DEFAULT ''")],

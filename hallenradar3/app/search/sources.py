@@ -140,6 +140,46 @@ DIRECTORY = {
     "UY": {"sport": ["Compras Estatales (comprasestatales.gub.uy)", "Secretaría Nacional del Deporte"], "architekten": ["Sociedad de Arquitectos del Uruguay"]},
     "PY": {"sport": ["Contrataciones Públicas (contrataciones.gov.py)"], "architekten": ["Asociación Paraguaya de Arquitectos"]},
     "BO": {"sport": ["SICOES"], "architekten": ["Colegio de Arquitectos de Bolivia"]},
+    # Few open tender portals: news, Google and the developers' own announcements carry most projects.
+    "SA": {
+        "sport": ["Etimad (tenders.etimad.sa, staatliche Ausschreibungen)", "Ministry of Sport (mos.gov.sa) und Sports Boulevard",
+                  "Amanat der Städte (Riad, Dschidda, Ostprovinz) und Ministry of Municipal and Rural Affairs",
+                  "Giga-Projekte mit eigenen Sportstätten: Qiddiya, NEOM, Red Sea Global, Diriyah, ROSHN",
+                  "Ministry of Education (Schulsporthallen) und Universitäten",
+                  "Presse: Arab News, Saudi Gazette, Argaam, Zawya, MEED, Construction Week Middle East, Okaz, Al Riyadh"],
+        "wohnungsbau": ["ROSHN, National Housing Company (NHC), Dar Al Arkan, Retal, Emaar Economic City",
+                        "Ministry of Municipalities and Housing (Sakani)", "Presse: Argaam, Zawya, Arabian Business, Construction Week"],
+        "gewerblich": ["Hotelprojekte: Red Sea Global, NEOM, Diriyah, AlUla, Hotelier Middle East, TOPHOTELPROJECTS",
+                       "Ministry of Culture, Royal Commission for AlUla (Museen, Theater)", "Etimad (Hochbau, Innenausbau)",
+                       "PIF-Projekte und Firmenzentralen in Riad (KAFD)", "Presse: Commercial Interior Design, MEED"],
+        "architekten": ["Saudi Council of Engineers", "Design- und Architekturbüros in Riad und Dschidda (Projektseiten)",
+                        "Commercial Interior Design und identity magazine (Middle East)", "Wettbewerbe der Giga-Projekte"],
+    },
+    "NG": {
+        "sport": ["Bureau of Public Procurement (bpp.gov.ng) und NOCOPO (nocopo.bpp.gov.ng)",
+                  "Federal Executive Council (FEC): genehmigte Verträge", "Federal Ministry of Sports Development und National Sports Commission",
+                  "Bundesstaaten: Ministries of Works and Sports (Lagos, FCT, Rivers, Kano, Delta)",
+                  "Ausschreibungen in der Presse: Daily Trust, ThisDay, The Guardian Nigeria, Punch, Vanguard, BusinessDay",
+                  "Universitäten und TETFund (Sporthallen und Auditorien)"],
+        "wohnungsbau": ["Projektentwickler in Lagos (Eko Atlantic, Ikoyi, Banana Island, Lekki) und Abuja (Maitama, Asokoro)",
+                        "Federal Housing Authority und Federal Mortgage Bank", "Presse: BusinessDay Real Estate, Nairametrics"],
+        "gewerblich": ["Hotelprojekte in Lagos und Abuja (W Hospitality Pipeline Report, Hotelketten)",
+                       "Firmenzentralen und Banken (Victoria Island, Abuja CBD)", "Kulturbauten (Lagos State, John Randle Centre)",
+                       "BPP/NOCOPO (öffentliche Hochbauten)"],
+        "architekten": ["Nigerian Institute of Architects (NIA)", "Architects Registration Council of Nigeria (ARCON)",
+                        "Architektur- und Innenarchitekturbüros in Lagos und Abuja (Projektseiten)"],
+    },
+}
+
+
+# Countries without open tender portals: the web search leans on Google and the press instead.
+SEARCH_NOTES = {
+    "SA": "Saudi-Arabien hat kaum frei zugängliche Ausschreibungsportale (Etimad braucht oft ein Konto). Suche deshalb "
+          "breit per Websuche, und zwar jedes Thema einmal auf Arabisch und einmal auf Englisch. Achte auf Pressemitteilungen "
+          "der Bauherren und Giga-Projekte, Vertragsvergaben (\"contract awarded\", \"ترسية\") und Baufortschrittsmeldungen.",
+    "NG": "Nigeria hat kaum frei zugängliche Ausschreibungsportale. Suche deshalb breit per Websuche: Zeitungsmeldungen "
+          "über genehmigte Verträge des Federal Executive Council, Projekte der Bundesstaaten, Ausschreibungsanzeigen in "
+          "Tageszeitungen und Pressemitteilungen von Projektentwicklern und Hotelketten.",
 }
 
 

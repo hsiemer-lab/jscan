@@ -38,6 +38,11 @@ class Settings:
     judge_model: str = field(default_factory=lambda: os.environ.get("HALLENRADAR_JUDGE_MODEL", "claude-haiku-5-5"))
     # Stock review of existing projects against the Junckers scope (no web search, so a small model is enough)
     review_model: str = field(default_factory=lambda: os.environ.get("HALLENRADAR_REVIEW_MODEL", "claude-haiku-5-5"))
+    # Contact search: the research step (web search) runs on a mid-size model; reading the office website and
+    # checking addresses is done by JSCAN itself, sorting the result by the small judge model.
+    contact_model: str = field(default_factory=lambda: os.environ.get("HALLENRADAR_CONTACT_MODEL", "claude-sonnet-5-5"))
+    # Add the ready-made alerts of new regions (Saudi Arabia, Nigeria) once
+    seed_alerts: bool = field(default_factory=lambda: os.environ.get("HALLENRADAR_SEED_ALERTS", "1") == "1")
     scheduler: bool = field(default_factory=lambda: os.environ.get("HALLENRADAR_SCHEDULER", "1") == "1")
     # How many (country, region) slots the nightly search processes.
     # Weekend: all regions from these angles (sport, wohnungsbau, gewerblich, architekten), from Saturday night.

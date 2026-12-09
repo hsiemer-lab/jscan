@@ -124,7 +124,7 @@ def test_oauth_state_is_single_use_and_saves_profile(app):
 
 
 def test_knowledge_shared_but_only_author_or_owner_edits(app, owner, fake):
-    colleague = invite_and_login(app, owner, "kollege", "k@example.test")
+    colleague = invite_and_login(app, owner, "kollege", "k@example.test", linkedin=True)
     item = colleague.post("/api/linkedin/knowledge", json={"title": "HP800 Sport", "text": "Lack für Sportböden", "source": "https://junckers.example/hp800"}).json()["id"]
     assert owner.get("/api/linkedin").json()["knowledge"][0]["editable"] is True
     assert owner.put(f"/api/linkedin/knowledge/{item}", json={"title": "HP800", "text": "neu"}).status_code == 200
@@ -156,3 +156,25 @@ def test_profile_check_uses_structured_output(owner, fake):
 def test_knowledge_fetch_refuses_internal_targets(url):
     with pytest.raises(FetchError):
         fetch_page(url)
+
+
+def test_linkedin_and_court_only_after_the_owner_unlocks_them(app, owner):
+    colleague = invite_and_login(app, owner, "kollege", "k@example.test")
+    me = colleague.get("/api/me").json()["user"]
+    assert me["linkedin"] is False and me["court_buddy"] is False  # the menu shows neither area
+    assert colleague.get("/api/linkedin").status_code == 403
+    assert colleague.post("/api/linkedin/knowledge", json={"title": "x", "text": "y"}).status_code == 403
+    assert colleague.get("/api/court").json() == {"view": "keiner"}
+    assert colleague.post("/api/court/members", json={"email": "c@example.test", "name": "C", "company": "V"}).status_code == 403
+
+    uid = me["id"]
+    assert colleague.patch(f"/api/users/{uid}", json={"linkedin": True}).status_code == 403  # only the owner unlocks
+    assert owner.patch(f"/api/users/{uid}", json={"linkedin": True, "court_buddy": True}).status_code == 200
+    me = colleague.get("/api/me").json()["user"]
+    assert me["linkedin"] is True and me["court_buddy"] is True
+    assert colleague.get("/api/linkedin").status_code == 200
+    assert colleague.get("/api/court").json()["view"] == "buddy"
+
+    assert owner.patch(f"/api/users/{uid}", json={"linkedin": False}).status_code == 200
+    assert colleague.get("/api/linkedin").status_code == 403
+    assert owner.get("/api/me").json()["user"]["linkedin"] is True  # the owner always has it

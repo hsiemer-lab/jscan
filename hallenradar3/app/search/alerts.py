@@ -58,12 +58,21 @@ def real_link(link: str) -> str:
     return link
 
 
-# market -> Google News language/region (hl, gl, ceid)
+# market -> Google News language/region (hl, gl, ceid) and words added to every query.
+# A market is a country code, or country code plus language ("SA-en") where a country is read in two languages.
 MARKETS = {
-    "DE": ("de", "DE", "DE:de"), "AT": ("de", "AT", "AT:de"), "CH": ("de", "CH", "CH:de"),
-    "BR": ("pt-BR", "BR", "BR:pt-419"), "MX": ("es-419", "MX", "MX:es-419"), "CO": ("es-419", "CO", "CO:es-419"),
-    "CL": ("es-419", "CL", "CL:es-419"), "AR": ("es-419", "AR", "AR:es-419"), "PE": ("es-419", "PE", "PE:es-419"),
+    "DE": ("de", "DE", "DE:de", ""), "AT": ("de", "AT", "AT:de", ""), "CH": ("de", "CH", "CH:de", ""),
+    "BR": ("pt-BR", "BR", "BR:pt-419", ""), "MX": ("es-419", "MX", "MX:es-419", ""), "CO": ("es-419", "CO", "CO:es-419", ""),
+    "CL": ("es-419", "CL", "CL:es-419", ""), "AR": ("es-419", "AR", "AR:es-419", ""), "PE": ("es-419", "PE", "PE:es-419", ""),
+    "SA": ("ar", "SA", "SA:ar", ""),  # Saudi press in Arabic
+    "SA-en": ("en-US", "US", "US:en", "Saudi"),  # English-language Saudi coverage (Arab News, Saudi Gazette, MEED)
+    "NG": ("en-NG", "NG", "NG:en", ""),
 }
+MARKET_LABEL = {"SA": "Arabisch", "SA-en": "Englisch"}
+
+
+def market_country(market: str) -> str:
+    return (market or "").split("-")[0]
 MAX_ALERTS = 200
 
 
@@ -74,16 +83,19 @@ def clean_query(text: str) -> str:
 
 def news_url(query: str, market: str) -> str:
     from urllib.parse import urlencode
-    hl, gl, ceid = MARKETS[market]
-    return "https://news.google.com/rss/search?" + urlencode({"q": f"{query} when:30d", "hl": hl, "gl": gl, "ceid": ceid})
+    hl, gl, ceid, extra = MARKETS[market]
+    q = f"{query} {extra}".strip() if extra and extra.lower() not in query.lower() else query
+    return "https://news.google.com/rss/search?" + urlencode({"q": f"{q} when:30d", "hl": hl, "gl": gl, "ceid": ceid})
 
 
 # Quick keyword guess so a new alert is grouped at once; Claude refines segment and topic afterwards.
 GUESS = {
     "wohnungsbau": re.compile(r"wohn|apartment|eigentum|quartier|residen|condomin|departament|lançamento|incorporadora|bauträger", re.I),
-    "gewerblich": re.compile(r"hotel|büro|office|museum|theater|konzert|bibliothek|schule|aula|hochschule|universit|kirche|"
-                             r"pflegeheim|rathaus|showroom|retail|einzelhandel|oficina|escritório|parkett|parquet|holzboden", re.I),
-    "sport": re.compile(r"sport|turnhall|halle|gymnas|ginási|polidepor|coliseo|arena|fitness|tanz|squash|dreifeld", re.I),
+    "gewerblich": re.compile(r"hotel|büro|office|museum|theater|theatre|konzert|bibliothek|library|schule|school|aula|auditorium|"
+                             r"hochschule|universit|kirche|pflegeheim|rathaus|showroom|retail|einzelhandel|oficina|escritório|"
+                             r"parkett|parquet|holzboden|فندق|متحف|مسرح|أوبرا|مكتب|جامعة|مدرسة", re.I),
+    "sport": re.compile(r"sport|turnhall|halle|gymnas|ginási|polidepor|coliseo|arena|stadium|fitness|tanz|squash|dreifeld|"
+                        r"رياض|صالة|ملعب", re.I),
 }
 
 
@@ -115,7 +127,8 @@ def classify(db: Database, ai: AI, model: str) -> int:
     if not todo:
         return 0
     known = [r["topic"] for r in db.all("SELECT DISTINCT topic FROM alert_feeds WHERE topic!=''")]
-    payload = [{"id": r["id"], "alarm": r["query"] or r["label"], **({"markt": country_name(r["market"])} if r["market"] else {})}
+    payload = [{"id": r["id"], "alarm": r["query"] or r["label"],
+                **({"markt": country_name(market_country(r["market"]))} if r["market"] else {})}
                for r in todo]
     result = ai.extract("alerts-sortieren", SORT_SYSTEM,
                         f"Vorhandene Themen: {json.dumps(known, ensure_ascii=False)}\n\nAlarme:\n{json.dumps(payload, ensure_ascii=False)}",
@@ -133,18 +146,18 @@ def classify(db: Database, ai: AI, model: str) -> int:
 
 def region_markets(region: str) -> list[str]:
     """Countries a search-term alert can ask Google News in, for one region."""
-    return [m for m in MARKETS if m in REGIONS.get(region, ("", []))[1]]
+    return [m for m in MARKETS if market_country(m) in REGIONS.get(region, ("", []))[1]]
 
 
 def add_many(db: Database, text: str, market: str, created_by: int | None = None, region: str = "") -> dict:
     """One alert per line: a https address is a Google Alerts feed, anything else a search term.
 
     `market` is one country, or "alle" for every country of `region` (one alert per country)."""
-    region = region or ("dach" if market in ("DE", "AT", "CH") else "latam")
+    region = region or next((k for k, (_, codes) in REGIONS.items() if market_country(market) in codes), "dach")
     if region not in REGIONS:
         raise ValueError("Unbekannte Region.")
     markets = region_markets(region) if market == "alle" else [market]
-    if not all(m in MARKETS and m in REGIONS[region][1] for m in markets):
+    if not all(m in MARKETS and market_country(m) in REGIONS[region][1] for m in markets):
         raise ValueError("Unbekannter Markt.")
     added, skipped = [], []
     with db.tx() as conn:
@@ -226,7 +239,7 @@ def judge_pending(db: Database, ai: AI) -> dict:
         if not items:
             break
         payload = [{"index": i, "titel": it["title"], "text": it["snippet"], "url": it["url"],
-                    **({"markt": country_name(it["market"])} if it["market"] else {}),
+                    **({"markt": country_name(market_country(it["market"]))} if it["market"] else {}),
                     **({"suchbegriff": it["query"]} if it["query"] else {})}
                    for i, it in enumerate(items)]
         learned = learning.rules_text(db)
@@ -269,3 +282,37 @@ def run(db: Database, ai: AI) -> dict:
         conn.execute("UPDATE runs SET finished=?, found=?, created=?, error=? WHERE id=?",
                      (now(), result["relevant"], result["created"], error, run_id))
     return {**result, "error": error}
+
+
+# Ready-made alerts for regions without open tender portals: Google News in the local language(s).
+# Added once per region (the owner can pause or remove them like any other alert).
+DEFAULT_ALERTS = {
+    "saudi": {
+        "SA": ["مناقصة صالة رياضية", "إنشاء صالة رياضية مغلقة", "مجمع رياضي جديد", "ترسية عقد مجمع رياضي OR مدينة رياضية",
+               "أرضيات رياضية خشبية OR باركيه", "مشروع فندقي جديد الرياض OR جدة", "مشروع سكني فاخر",
+               "إنشاء متحف OR مسرح OR دار أوبرا", "إنشاء مدرسة OR جامعة مناقصة"],
+        "SA-en": ["sports hall construction", "indoor arena contract awarded", "sports complex tender",
+                  "Qiddiya OR NEOM OR Diriyah sports venue", "hotel project contract awarded", "luxury residential project",
+                  "museum OR opera house OR theatre construction", "interior fit-out contract"],
+    },
+    "nigeria": {
+        "NG": ["construction of sports hall", "indoor sports complex", "stadium rehabilitation contract", "sports centre tender",
+               "FEC approves contract sports", "hotel construction Lagos OR Abuja", "luxury apartments Lagos OR Abuja",
+               "auditorium construction university", "museum OR theatre OR library construction",
+               "Ministry of Sports facility upgrade"],
+    },
+}
+
+
+def seed_defaults(db: Database) -> int:
+    """Add the ready-made alerts of each region once; returns how many alerts were added."""
+    added = 0
+    for region, markets in DEFAULT_ALERTS.items():
+        key = f"alerts-seed:{region}"
+        if db.one("SELECT 1 AS x FROM settings WHERE key=?", (key,)):
+            continue
+        for market, lines in markets.items():
+            added += len(add_many(db, "\n".join(lines), market, None, region)["added"])
+        with db.tx() as conn:
+            conn.execute("INSERT OR REPLACE INTO settings VALUES (?, ?)", (key, str(now())))
+    return added
